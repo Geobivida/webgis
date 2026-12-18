@@ -1,0 +1,1 @@
+var RESUMO = {"registros": 412, "especies": 18, "localidades": 18, "familias": {"Phyllostomidae": 363, "Vespertilionidae": 48, "Noctilionidae": 1}, "fontes": {"SiBBr": 187, "LAO Perini": 184, "TCC": 40, "Cachoeira (Dornelles et al. 2017)": 1}};

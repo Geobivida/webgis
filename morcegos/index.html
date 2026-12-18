@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morcegos de Joinville – WebGIS de registros de ocorrência</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="icon" type="image/png" href="../assets/logo-geobivida-64.png">
+<style>
+  :root { --verde:#1f4e5a; --texto:#1d2a2e; --cinza:#5b6b70; --fundo:#f6f8f7; --phy:#2e7d32; --ves:#1565c0; --noc:#c77700; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--texto); background:var(--fundo); }
+  body { display:flex; flex-direction:column; }
+  header { background:var(--verde); color:#fff; padding:12px 18px; }
+  header h1 { margin:0; font-size:1.15rem; font-weight:650; }
+  header p { margin:4px 0 0; font-size:.85rem; opacity:.9; }
+  main { flex:1; display:flex; min-height:0; }
+  aside { width:300px; padding:14px 16px; overflow:auto; border-right:1px solid #d9e0de; background:#fff; font-size:.88rem; }
+  #mapa { flex:1; min-height:300px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+  .stats div { background:var(--fundo); border-radius:6px; padding:6px; text-align:center; }
+  .stats b { display:block; font-size:1.2rem; }
+  label { font-weight:600; display:block; margin:10px 0 4px; }
+  select { width:100%; padding:6px; font-size:.88rem; }
+  .leg { list-style:none; padding:0; margin:6px 0; }
+  .leg li { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  .sw { width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #888; flex:none; }
+  .nota { color:var(--cinza); font-size:.8rem; line-height:1.4; }
+  .popup h3 { margin:0 0 4px; font-size:.95rem; }
+  .popup table { border-collapse:collapse; width:100%; font-size:.8rem; margin-top:4px; }
+  .popup td { padding:2px 4px; border-bottom:1px solid #eee; }
+  .popup td:last-child { text-align:right; }
+  .aviso { background:#fff4e0; border-left:3px solid var(--noc); padding:4px 6px; margin-top:6px; font-size:.78rem; }
+  a { color:var(--verde); }
+  @media (max-width: 760px) { main { flex-direction:column; } aside { width:auto; border-right:none; border-bottom:1px solid #d9e0de; max-height:40vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Morcegos (Chiroptera) de Joinville, SC – registros de ocorrência</h1>
+  <p>Projeto de pesquisa do Mestrado Profissional em Tecnologia e Ambiente (PPGTA) – Instituto Federal Catarinense, Campus Araquari.</p>
+</header>
+<main>
+  <aside>
+    <div class="stats" id="stats"></div>
+    <label for="filtro">Mostrar localidades com</label>
+    <select id="filtro"><option value="">Todas as espécies</option></select>
+    <label>Família (cor do ponto)</label>
+    <ul class="leg">
+      <li><span class="sw" style="background:var(--phy)"></span>Somente Phyllostomidae</li>
+      <li><span class="sw" style="background:var(--ves)"></span>Com Vespertilionidae</li>
+      <li><span class="sw" style="background:var(--noc)"></span>Com Noctilionidae</li>
+    </ul>
+    <p class="nota">O tamanho do ponto é proporcional ao número de registros na localidade. Clique num ponto para ver as espécies, as contagens e a fonte.</p>
+    <label>Fontes</label>
+    <ul class="nota" id="fontes" style="padding-left:16px;margin:4px 0"></ul>
+    <p class="nota">A distribuição dos pontos reflete onde houve amostragem, não a abundância real das espécies. Registros duplicados entre fontes foram removidos, mantendo o registro do SiBBr.</p>
+    <p class="nota"><a href="dados/base_quiropteros_dwc.csv" download>Baixar a base (CSV, Darwin Core)</a></p>
+    <label>Sobre o projeto</label>
+    <p class="nota">Autor: Mateus Lopes da Silva Tosetto. Orientador: Prof. Sandro Augusto Rhoden. Mestrado Profissional em Tecnologia e Ambiente (PPGTA/IFC – Campus Araquari).</p>
+    <p class="nota">Livro <i>Protocolo metodológico: criação de WebGIS para dados ambientais</i>: em preparação, com publicação gratuita e ISBN.</p>
+    <p class="nota">Limite municipal: SIMGeo Joinville. Versão dos dados: 14/12/2026.</p>
+    <p class="nota"><a href="../">Página inicial</a></p>
+  </aside>
+  <div id="mapa" role="region" aria-label="Mapa das localidades com registros de morcegos em Joinville"></div>
+</main>
+<script src="lib/leaflet.js"></script>
+<script src="data/limite_joinville.js"></script>
+<script src="data/localidades.js"></script>
+<script src="data/resumo.js"></script>
+<script>
+  var cor = function (fams) {
+    if (fams.indexOf('Noctilionidae') >= 0) return getComputedStyle(document.documentElement).getPropertyValue('--noc');
+    if (fams.indexOf('Vespertilionidae') >= 0) return getComputedStyle(document.documentElement).getPropertyValue('--ves');
+    return getComputedStyle(document.documentElement).getPropertyValue('--phy');
+  };
+
+  document.getElementById('stats').innerHTML =
+    '<div><b>' + RESUMO.registros + '</b>registros</div>' +
+    '<div><b>' + RESUMO.especies + '</b>espécies</div>' +
+    '<div><b>' + RESUMO.localidades + '</b>localidades</div>';
+  document.getElementById('fontes').innerHTML = Object.keys(RESUMO.fontes)
+    .map(function (f) { var n = RESUMO.fontes[f]; return '<li>' + f + ': ' + n + (n === 1 ? ' registro' : ' registros') + '</li>'; }).join('');
+
+  var map = L.map('mapa', { zoomControl: true });
+  var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+  var sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Imagem: Esri, Maxar, Earthstar Geographics e comunidade de usuários do GIS' }).addTo(map);
+
+  var limite = L.geoJSON(LIMITE, { style: { color: '#ffffff', weight: 2, fill: false, dashArray: '6 4' }, interactive: false }).addTo(map);
+
+  function popup(p) {
+    var linhas = p.especies.map(function (e) {
+      return '<tr><td><i>' + e.sp + '</i><br><span class="nota">' + e.fam + ' · ' + e.guilda + '</span></td><td>' + e.n + '</td></tr>';
+    }).join('');
+    return '<div class="popup"><h3>' + p.nome + '</h3>' +
+      '<div class="nota">' + p.n_registros + ' registros · Fonte: ' + p.fontes.join('; ') + '</div>' +
+      '<table>' + linhas + '</table>' +
+      (p.aviso ? '<div class="aviso">' + p.aviso + '</div>' : '') + '</div>';
+  }
+
+  var pontos = L.geoJSON(LOCALIDADES, {
+    pointToLayer: function (f, ll) {
+      return L.circleMarker(ll, { radius: 5 + Math.sqrt(f.properties.n_registros) * 1.6, color: '#fff', weight: 1.5,
+        fillColor: cor(f.properties.familias), fillOpacity: .9 });
+    },
+    onEachFeature: function (f, layer) { layer.bindPopup(popup(f.properties), { maxWidth: 300 }); layer.bindTooltip(f.properties.nome); }
+  }).addTo(map);
+
+  L.control.layers({ 'Imagem de satélite (Esri)': sat, 'OpenStreetMap': osm },
+                   { 'Localidades com registros': pontos, 'Limite municipal (SIMGeo)': limite }, { collapsed: true }).addTo(map);
+  L.control.scale({ imperial: false }).addTo(map);
+  map.fitBounds(limite.getBounds(), { padding: [10, 10] });
+
+  var especies = {};
+  LOCALIDADES.features.forEach(function (f) { f.properties.especies.forEach(function (e) { especies[e.sp] = 1; }); });
+  var sel = document.getElementById('filtro');
+  Object.keys(especies).sort().forEach(function (s) { var o = document.createElement('option'); o.value = s; o.textContent = s; o.style.fontStyle = 'italic'; sel.appendChild(o); });
+  sel.addEventListener('change', function () {
+    var alvo = sel.value;
+    pontos.eachLayer(function (l) {
+      var tem = !alvo || l.feature.properties.especies.some(function (e) { return e.sp === alvo; });
+      l.setStyle({ opacity: tem ? 1 : 0, fillOpacity: tem ? .9 : 0 });
+      if (tem) { l.options.interactive = true; } else { l.closePopup(); }
+      l.getElement && l.getElement() && (l.getElement().style.pointerEvents = tem ? 'auto' : 'none');
+    });
+  });
+</script>
+</body>
+</html>
