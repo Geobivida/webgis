@@ -87,6 +87,12 @@
   footer { border-top:1px solid var(--linha); padding:26px 0; font:.9rem var(--sans); color:var(--cinza); }
   footer .wrap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
 
+  .faixa-jogo { background:#0e1f2b; color:#fff; }
+  .faixa-jogo .wrap { display:flex; align-items:center; justify-content:space-between; gap:24px; padding-top:22px; padding-bottom:22px; flex-wrap:wrap; }
+  .faixa-jogo p { margin:0; font-size:1.05rem; color:#dbe7e0; max-width:40em; }
+  .faixa-jogo strong { font-family:var(--sans); color:#fff; font-size:1.2rem; display:block; }
+  .faixa-jogo a.btn { background:#47a819; color:#0b2412; font-weight:700; white-space:nowrap; }
+
   @media (max-width: 860px) {
     nav { display:none; }
     .abertura .wrap, .pesquisa .wrap { grid-template-columns:1fr; gap:32px; }
@@ -158,6 +164,13 @@
       </figure>
     </div>
   </div>
+
+  <aside class="faixa-jogo" aria-label="Jogo educativo">
+    <div class="wrap">
+      <p><strong>Jogue e aprenda: Guardião da Mata</strong>Voe como um morcego da cidade até a floresta, coma insetos e espalhe sementes. Partidas de 90 segundos, no computador ou no celular.</p>
+      <a class="btn" href="jogue/">Jogar agora</a>
+    </div>
+  </aside>
 
   <section id="servicos">
     <div class="wrap">
