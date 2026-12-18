@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogue e aprenda – Guardião da Mata | GeoBivida</title>
+<meta name="description" content="Guardião da Mata: um jogo curto para descobrir o que os morcegos fazem pela cidade e pela floresta.">
+<link rel="icon" type="image/png" href="../assets/logo-geobivida-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root { --mata:#0b4f24; --broto:#47a819; --noite:#0e1f2b; --papel:#f5f7f2; --tinta:#16221b; --cinza:#5a6a60; --linha:#d7e0d4; --fruto:#e8590c;
+    --sans:"Source Sans 3", system-ui, sans-serif; --serif:"Source Serif 4", Georgia, serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--tinta); font:17px/1.6 var(--serif); background:#fff; }
+  a { color:var(--mata); }
+  :focus-visible { outline:3px solid var(--broto); outline-offset:2px; }
+  h1, h2, h3, header, .btn, .placar, .tela { font-family:var(--sans); }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  header { border-bottom:1px solid var(--linha); }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  .marca { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--mata); font-weight:700; font-size:1.1rem; }
+  .marca img { width:34px; height:34px; }
+  header nav a { margin-left:22px; font-weight:600; color:var(--tinta); text-decoration:none; font-size:.98rem; }
+
+  .titulo { padding-top:34px; padding-bottom:18px; }
+  .titulo p.chapeu { font-family:var(--sans); font-weight:700; color:var(--broto); margin:0 0 4px; }
+  .titulo h1 { font-size:clamp(2rem, 5vw, 3.2rem); line-height:1.05; margin:0 0 10px; color:var(--mata); letter-spacing:-.015em; }
+  .titulo p.lead { margin:0; max-width:40em; }
+
+  /* Área do jogo */
+  .palco { position:relative; background:var(--noite); border-radius:6px; overflow:hidden; aspect-ratio:16/9; box-shadow:0 2px 0 var(--mata); user-select:none; -webkit-user-select:none; touch-action:none; }
+  canvas { display:block; width:100%; height:100%; }
+  .placar { position:absolute; inset:10px 12px auto 12px; display:flex; gap:10px; align-items:center; pointer-events:none; color:#fff; font-weight:700; font-size:clamp(.75rem, 1.6vw, 1rem); }
+  .placar .caixa { background:rgba(8,20,28,.72); padding:5px 10px; border-radius:4px; display:flex; align-items:center; gap:8px; }
+  .barra { width:clamp(60px, 12vw, 130px); height:10px; background:rgba(255,255,255,.2); border-radius:5px; overflow:hidden; }
+  .barra i { display:block; height:100%; background:#7ddc3c; transition:width .15s; }
+  .placar .tempo { margin-left:auto; }
+  .pausar { position:absolute; right:12px; bottom:12px; background:rgba(8,20,28,.72); color:#fff; border:1px solid rgba(255,255,255,.4); border-radius:4px; padding:6px 12px; font:600 .9rem var(--sans); cursor:pointer; }
+  .aviso { position:absolute; left:50%; top:16%; transform:translateX(-50%); max-width:min(560px, 86%); background:rgba(255,255,255,.95); color:var(--tinta); padding:10px 16px; border-radius:6px; font:600 clamp(.8rem, 1.7vw, 1rem)/1.35 var(--sans); text-align:center; pointer-events:none; opacity:0; transition:opacity .3s; border-left:5px solid var(--broto); }
+  .aviso.ver { opacity:1; }
+  @media (prefers-reduced-motion: reduce) { .aviso, .barra i { transition:none; } }
+
+  .tela { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(9,22,30,.86); color:#fff; padding:18px; overflow:auto; }
+  .tela[hidden] { display:none; }
+  .tela .cx { max-width:720px; width:100%; text-align:center; }
+  .tela h2 { font-size:clamp(1.4rem, 3.6vw, 2.4rem); margin:0 0 6px; line-height:1.1; }
+  .tela p { font-size:clamp(.85rem, 1.8vw, 1.05rem); margin:0 0 14px; color:#dbe7e0; }
+  .escolha { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:6px 0 10px; }
+  .escolha button { text-align:left; background:#16303c; color:#fff; border:2px solid #2d5263; border-radius:6px; padding:12px 14px; cursor:pointer; font:inherit; }
+  .escolha button:hover, .escolha button:focus-visible { border-color:var(--broto); background:#1b3a47; }
+  .escolha b { display:block; font-size:clamp(1rem, 2.2vw, 1.25rem); }
+  .escolha i em { font-style:normal; }
+  .escolha i { display:block; font-family:var(--serif); color:#9fc3b0; font-size:.85rem; margin-bottom:4px; }
+  .escolha span { display:block; font-weight:400; font-size:clamp(.78rem, 1.6vw, .95rem); color:#cfe0d6; line-height:1.35; }
+  .controles { font-size:clamp(.75rem, 1.5vw, .9rem); color:#a9c2b5; margin:0; }
+  .resultado { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:10px 0 14px; }
+  .resultado div { background:#16303c; border-radius:6px; padding:10px 6px; }
+  .resultado b { display:block; font-size:clamp(1.3rem, 3.4vw, 2rem); color:#9be15d; line-height:1.1; }
+  .resultado span { font-size:clamp(.72rem, 1.5vw, .88rem); color:#cfe0d6; }
+  .sabia { background:#fff; color:var(--tinta); border-radius:6px; padding:12px 14px; text-align:left; margin:0 0 14px; font:clamp(.82rem, 1.7vw, 1rem)/1.45 var(--serif); }
+  .sabia strong { font-family:var(--sans); color:var(--mata); }
+  .btn { display:inline-block; border:none; border-radius:4px; padding:11px 18px; font-weight:700; font-size:1rem; cursor:pointer; margin:3px; text-decoration:none; }
+  .btn.cheio { background:var(--broto); color:#0b2412; }
+  .btn.linha { background:transparent; color:#fff; border:2px solid rgba(255,255,255,.6); padding:9px 16px; }
+
+  /* Conteúdo educativo */
+  section { padding:44px 0; }
+  section h2 { font-size:1.7rem; color:var(--mata); margin:0 0 14px; line-height:1.15; }
+  .colunas { display:grid; grid-template-columns:1fr 1fr; gap:40px; }
+  .mitos { list-style:none; padding:0; margin:0; border-top:2px solid var(--mata); }
+  .mitos li { padding:14px 0; border-bottom:1px solid var(--linha); }
+  .mitos .m { font-family:var(--sans); font-weight:700; }
+  .mitos .m s { color:#9a3b2b; text-decoration-thickness:2px; }
+  .mitos p { margin:4px 0 0; }
+  .cuidado { background:#fff6e5; border-left:4px solid #c27100; padding:12px 16px; margin:18px 0 0; }
+  .comojogar ol { padding-left:20px; margin:0; }
+  .comojogar li { margin-bottom:8px; }
+  footer { border-top:1px solid var(--linha); padding:22px 0; font:.9rem var(--sans); color:var(--cinza); margin-top:10px; }
+  @media (max-width: 760px) {
+    header nav a.sec { display:none; }
+    .colunas { grid-template-columns:1fr; gap:10px; }
+    .escolha { grid-template-columns:1fr; }
+    .tela .cx p.lead2 { display:none; }
+  }
+  @media (max-width: 640px) {
+    .escolha { gap:8px; margin:0; }
+    .escolha span, .controles, .tela #f-sabia { display:none; }
+    .escolha button { padding:8px 12px; }
+    .escolha i { font-size:.75rem; margin:0; }
+    .tela h2 { font-size:1.15rem; margin-bottom:8px; }
+    .resultado { margin:4px 0 8px; }
+    .resultado div { padding:6px 4px; }
+    .btn { padding:8px 12px; font-size:.9rem; }
+    .placar .caixa { padding:3px 6px; gap:5px; white-space:nowrap; }
+    .placar .rot { display:none; }
+    .placar { gap:6px; }
+    .aviso { top:auto; bottom:30px; font-size:.75rem; padding:6px 10px; }
+    .sabia-movel:not(:empty) { display:block; }
+  }
+  .sabia-movel { display:none; margin:12px 0 0; padding:12px 14px; border-left:4px solid var(--broto); background:var(--papel); }
+  .sabia-movel strong { font-family:var(--sans); color:var(--mata); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="marca" href="../"><img src="../assets/logo-geobivida-64.png" alt="">GeoBivida</a>
+    <nav aria-label="Navegação">
+      <a class="sec" href="../morcegos/">Mapa dos morcegos</a>
+      <a href="../">Página inicial</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap titulo">
+    <p class="chapeu">Jogue e aprenda</p>
+    <h1>Guardião da Mata</h1>
+    <p class="lead">Atravesse a cidade até a floresta como um morcego. Coma insetos, espalhe sementes e descubra por que as árvores da cidade fazem falta para quem voa à noite.</p>
+  </div>
+
+  <div class="wrap">
+    <div class="palco" id="palco">
+      <canvas id="tela" width="960" height="540" aria-label="Jogo Guardião da Mata"></canvas>
+      <div class="placar" aria-hidden="true">
+        <div class="caixa"><span class="rot">Energia</span> <span class="barra"><i id="h-energia" style="width:100%"></i></span></div>
+        <div class="caixa" id="h-vidas">♥♥♥</div>
+        <div class="caixa" id="h-meta"></div>
+        <div class="caixa tempo" id="h-tempo">90 s</div>
+      </div>
+      <button class="pausar" id="pausar" hidden>Pausar</button>
+      <div class="aviso" id="aviso" role="status"></div>
+
+      <div class="tela" id="t-inicio">
+        <div class="cx">
+          <h2>Escolha o seu morcego</h2>
+          <p class="lead2">Os dois vivem em Joinville e foram registrados no nosso mapa. Cada um ajuda a natureza de um jeito.</p>
+          <div class="escolha">
+            <button data-tipo="fru"><i>como o <em>Artibeus lituratus</em></i><b>Morcego frugívoro</b><span>Come frutos e espalha as sementes. Leve sementes até o solo degradado e faça árvores brotarem.</span></button>
+            <button data-tipo="ins"><i>como o <em>Myotis nigricans</em></i><b>Morcego insetívoro</b><span>Come mosquitos e outros insetos. Cace o máximo que puder e melhore a saúde da cidade.</span></button>
+          </div>
+          <p class="controles">Segure a barra de espaço, a seta para cima, o botão do mouse ou o dedo na tela para subir. Solte para descer. P pausa o jogo.</p>
+        </div>
+      </div>
+
+      <div class="tela" id="t-pausa" hidden>
+        <div class="cx"><h2>Jogo pausado</h2><p>Respire. A noite espera por você.</p><button class="btn cheio" id="continuar">Continuar</button></div>
+      </div>
+
+      <div class="tela" id="t-fim" hidden>
+        <div class="cx">
+          <h2 id="f-titulo">Você chegou à floresta!</h2>
+          <div class="resultado" id="f-numeros"></div>
+          <div class="sabia" id="f-sabia"></div>
+          <button class="btn cheio" id="denovo">Jogar de novo</button>
+          <button class="btn linha" id="trocar">Trocar de morcego</button>
+        </div>
+      </div>
+    </div>
+    <p class="sabia-movel" id="f-sabia-m"></p>
+  </div>
+
+  <section>
+    <div class="wrap colunas">
+      <div class="comojogar">
+        <h2>Como jogar</h2>
+        <ol>
+          <li>Escolha um morcego frugívoro ou insetívoro.</li>
+          <li>Segure para subir e solte para descer. Desvie dos prédios e dos fios.</li>
+          <li>A energia cai com o tempo. Voar sobre as copas das árvores e comer recupera energia. Luzes fortes gastam energia.</li>
+          <li>O frugívoro leva as sementes dos frutos e as solta sozinho sobre o solo degradado. O insetívoro aumenta o índice de saúde urbana a cada inseto.</li>
+          <li>A partida dura 90 segundos. Chegue à floresta com energia.</li>
+        </ol>
+      </div>
+      <div>
+        <h2>Mitos e verdades</h2>
+        <ul class="mitos">
+          <li><span class="m"><s>Morcegos são cegos.</s></span><p>Morcegos enxergam. Muitos também se orientam pelo eco dos sons que emitem, a ecolocalização.</p></li>
+          <li><span class="m"><s>Todo morcego bebe sangue.</s></span><p>Só três espécies no mundo se alimentam de sangue. A maioria come frutos, insetos ou néctar.</p></li>
+          <li><span class="m"><s>Morcego só traz problema para a cidade.</s></span><p>Os insetívoros comem muitos insetos a cada noite, e os frugívoros espalham sementes que ajudam a floresta a se regenerar.</p></li>
+          <li><span class="m">Árvores na cidade ajudam os morcegos.</span><p>Praças, parques e ruas arborizadas formam corredores ecológicos: caminhos com abrigo e alimento entre um fragmento de mata e outro.</p></li>
+        </ul>
+        <p class="cuidado"><strong>Viu um morcego caído ou dentro de casa?</strong> Não toque nele com as mãos. Afaste crianças e animais e chame o serviço de vigilância em saúde (zoonoses) do seu município.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">GeoBivida · Jogo educativo do projeto de pesquisa sobre os morcegos de Joinville (PPGTA/IFC). <a href="../morcegos/">Veja o mapa dos registros</a>.</div></footer>
+
+<script>
+(function () {
+  'use strict';
+  var W = 960, H = 540, CHAO = 470, DURACAO = 90;
+  var cv = document.getElementById('tela'), cx = cv.getContext('2d');
+  var palco = document.getElementById('palco');
+  var reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function ajustar() {
+    var r = palco.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  }
+  window.addEventListener('resize', ajustar); ajustar();
+
+  // ---------- Estado ----------
+  var J, rodando = false, pausado = false, ultimo = 0, tipo = 'fru', segurando = false;
+  var estrelas = []; for (var i = 0; i < 70; i++) estrelas.push([Math.random() * W, Math.random() * 300, Math.random() * 1.4 + .4]);
+  var avisosVistos = {};
+
+  function novoJogo() {
+    J = { t: 0, x: 0, vel: 210, morc: { y: 230, vy: 0, inv: 0, asa: 0 }, energia: 100, vidas: 3,
+          arvoresPlantadas: 0, sementes: 0, frutos: 0, insetos: 0, saude: 30,
+          obst: [], itens: [], copas: [], luzes: [], solos: [], quedas: [], particulas: [], fios: [],
+          prox: { obst: 1.2, item: .6, copa: 2.5, luz: 2, solo: 1.5, fio: 6 } };
+    avisosVistos = {};
+  }
+
+  // ---------- Entrada ----------
+  function subir(v) { segurando = v; }
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { if (rodando) { e.preventDefault(); subir(true); } }
+    if (e.code === 'KeyP' || e.code === 'Escape') { if (rodando) alternarPausa(); }
+  });
+  window.addEventListener('keyup', function (e) { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') subir(false); });
+  cv.addEventListener('pointerdown', function (e) { if (rodando) { e.preventDefault(); subir(true); } });
+  window.addEventListener('pointerup', function () { subir(false); });
+  window.addEventListener('pointercancel', function () { subir(false); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && rodando && !pausado) alternarPausa(); });
+
+  // ---------- Telas ----------
+  var tIni = document.getElementById('t-inicio'), tPausa = document.getElementById('t-pausa'), tFim = document.getElementById('t-fim');
+  var bPausa = document.getElementById('pausar');
+  document.querySelectorAll('.escolha button').forEach(function (b) { b.addEventListener('click', function () { tipo = b.dataset.tipo; comecar(); }); });
+  document.getElementById('denovo').onclick = comecar;
+  document.getElementById('trocar').onclick = function () { tFim.hidden = true; tIni.hidden = false; desenhar(); };
+  document.getElementById('continuar').onclick = alternarPausa;
+  bPausa.onclick = alternarPausa;
+
+  function comecar() {
+    document.getElementById('f-sabia-m').innerHTML = '';
+    novoJogo(); tIni.hidden = true; tFim.hidden = true; tPausa.hidden = true; bPausa.hidden = false;
+    rodando = true; pausado = false; ultimo = performance.now();
+    avisar(tipo === 'fru' ? 'Pegue frutos e solte as sementes sobre o solo marrom, sem vegetação.' : 'Cace os mosquitos no ar e fuja da claridade forte das luzes.');
+    requestAnimationFrame(laco);
+  }
+  function alternarPausa() {
+    pausado = !pausado; tPausa.hidden = !pausado; bPausa.textContent = pausado ? 'Continuar' : 'Pausar';
+    if (!pausado) { ultimo = performance.now(); requestAnimationFrame(laco); document.getElementById('pausar').focus(); }
+  }
+
+  var elAviso = document.getElementById('aviso'), tAviso = null;
+  function avisar(txt, chave) {
+    if (chave) { if (avisosVistos[chave]) return; avisosVistos[chave] = 1; }
+    elAviso.textContent = txt; elAviso.classList.add('ver');
+    clearTimeout(tAviso); tAviso = setTimeout(function () { elAviso.classList.remove('ver'); }, 3600);
+  }
+
+  // ---------- Geração do cenário ----------
+  function prog() { return Math.min(1, J.t / DURACAO); }   // 0 = cidade, 1 = floresta
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function gerar(dt) {
+    var p = prog(), P = J.prox;
+    for (var k in P) P[k] -= dt;
+    if (P.obst <= 0) {                       // prédios: muitos na cidade, nenhum na floresta
+      if (Math.random() > p * 1.25) {
+        var h = rnd(110, 250) * (1 - p * .5), w = rnd(70, 120);
+        J.obst.push({ x: W + 20, w: w, h: h, cor: ['#1d2a33', '#22313b', '#1a262e'][Math.floor(Math.random() * 3)], jan: Math.random() });
+      }
+      P.obst = rnd(1.4, 2.4) - p * .3;
+    }
+    if (P.fio <= 0) {                        // fios entre postes
+      if (p < .65) J.fios.push({ x: W + 40, w: rnd(180, 260), y: rnd(300, 360) });
+      P.fio = rnd(5, 8);
+    }
+    if (P.copa <= 0) {                       // copas: corredores ecológicos, mais frequentes perto da floresta
+      J.copas.push({ x: W + 60, r: rnd(45, 75) + p * 25, h: rnd(90, 150) + p * 60, plantada: false });
+      P.copa = Math.max(.7, rnd(3.2, 4.8) - p * 3.4);
+    }
+    if (P.luz <= 0) {                        // postes com luz forte
+      if (p < .7) J.luzes.push({ x: W + 30, h: rnd(170, 210) });
+      P.luz = rnd(2.6, 4) + p * 3;
+    }
+    if (P.solo <= 0) {                       // solo degradado
+      J.solos.push({ x: W + 20, w: rnd(90, 150), cura: 0 });
+      P.solo = rnd(2.6, 4.2);
+    }
+    if (P.item <= 0) {                       // frutos perto das copas; mosquitos perto das luzes
+      var ehFruto = Math.random() < (.35 + p * .45);
+      J.itens.push({ x: W + 20, y: ehFruto ? rnd(150, 330) : rnd(110, 380), fruto: ehFruto, fase: Math.random() * 6 });
+      P.item = rnd(.45, .9);
+    }
+  }
+
+  // ---------- Atualização ----------
+  function colideRet(m, x, y, w, h) {
+    var px = Math.max(x, Math.min(160, x + w)), py = Math.max(y, Math.min(m.y, y + h));
+    return (160 - px) * (160 - px) + (m.y - py) * (m.y - py) < 12 * 12;
+  }
+  function atualizar(dt) {
+    var p = prog(), m = J.morc, dx = J.vel * dt;
+    J.t += dt; J.vel = 210 + p * 70;
+    gerar(dt);
+
+    // voo
+    m.vy += (segurando ? -1150 : 520) * dt; m.vy = Math.max(-340, Math.min(260, m.vy));
+    m.y += m.vy * dt; if (m.y < 75) { m.y = 75; m.vy = 0; } if (m.y > CHAO - 18) { m.y = CHAO - 18; m.vy = 0; }
+    m.asa += dt * (segurando ? 22 : 12); if (m.inv > 0) m.inv -= dt;
+
+    // energia
+    var gasto = 2.6, sobreCopa = false, naLuz = false;
+    J.copas.forEach(function (c) { if (Math.abs(c.x - 160) < c.r + 10 && m.y > CHAO - c.h - c.r - 50) sobreCopa = true; });
+    J.luzes.forEach(function (l) { var topo = CHAO - l.h; if (m.y > topo && Math.abs(160 - l.x) < (m.y - topo) * .45 + 12) naLuz = true; });
+    if (sobreCopa) { gasto = -6; avisar('Copas de árvores são abrigo e alimento. Ruas arborizadas formam corredores ecológicos entre os fragmentos de mata.', 'copa'); }
+    if (naLuz) { gasto += 9; avisar('Luzes fortes atrapalham muitos morcegos. Saia da claridade para economizar energia.', 'luz'); }
+    J.energia = Math.max(0, Math.min(100, J.energia - gasto * dt));
+
+    // mover objetos
+    [J.obst, J.itens, J.copas, J.luzes, J.solos, J.fios].forEach(function (arr) { arr.forEach(function (o) { o.x -= dx; }); });
+    J.obst = J.obst.filter(function (o) { return o.x + o.w > -10; });
+    J.itens = J.itens.filter(function (o) { return o.x > -20 && !o.pego; });
+    J.copas = J.copas.filter(function (o) { return o.x + o.r > -10; });
+    J.luzes = J.luzes.filter(function (o) { return o.x > -150; });
+    J.solos = J.solos.filter(function (o) { return o.x + o.w > -10; });
+    J.fios = J.fios.filter(function (o) { return o.x + o.w > -10; });
+
+    // colisões com prédios e fios
+    if (m.inv <= 0) {
+      var bateu = J.obst.some(function (o) { return colideRet(m, o.x, CHAO - o.h, o.w, o.h); }) ||
+                  J.fios.some(function (f) { return 160 > f.x && 160 < f.x + f.w && Math.abs(m.y - (f.y + Math.sin((160 - f.x) / f.w * Math.PI) * 16)) < 7; });
+      if (bateu) {
+        J.vidas--; m.inv = 1.6; J.energia = Math.max(0, J.energia - 10);
+        explodir(160, m.y, '#ffb4a2', 10);
+        avisar('Ai! Prédios e fios são obstáculos para quem voa à noite.', 'bate');
+      }
+    }
+
+    // itens
+    J.itens.forEach(function (it) {
+      it.fase += dt * 6;
+      var iy = it.y + (it.fruto ? 0 : Math.sin(it.fase) * 10);
+      if (Math.abs(it.x - 160) < 22 && Math.abs(iy - m.y) < 22) {
+        it.pego = true;
+        var certo = (tipo === 'fru') === it.fruto;
+        if (certo) {
+          J.energia = Math.min(100, J.energia + (it.fruto ? 9 : 5));
+          if (it.fruto) { J.frutos++; J.sementes++; avisar('Os frutos viram sementes. Elas caem sozinhas quando você passa sobre o solo degradado.', 'fruto'); }
+          else { J.insetos++; J.saude = Math.min(100, J.saude + 2); avisar('Cada inseto comido melhora o índice de saúde urbana.', 'inseto'); }
+          explodir(it.x, iy, it.fruto ? '#ffb15c' : '#b8f28a', 6);
+        } else {
+          avisar(tipo === 'fru' ? 'Morcegos frugívoros comem frutos, não insetos.' : 'Morcegos insetívoros comem insetos, não frutos.', 'errado');
+        }
+      }
+    });
+
+    // sementes sobre solo degradado
+    if (tipo === 'fru' && J.sementes > 0) {
+      J.solos.forEach(function (s) {
+        if (!s.alvo && s.x < 160 && s.x + s.w > 160) { s.alvo = true; J.sementes--; J.quedas.push({ x: 160, y: m.y, vy: 0, solo: s }); }
+      });
+    }
+    J.quedas.forEach(function (q) {
+      q.vy += 500 * dt; q.y += q.vy * dt; q.x -= dx;
+      if (q.y >= CHAO - 2 && !q.fim) {
+        q.fim = true; q.solo.cura = .01; J.arvoresPlantadas++;
+        explodir(q.x, CHAO - 4, '#9be15d', 8);
+        avisar('Uma árvore brotou! Morcegos frugívoros ajudam a floresta a se regenerar.', 'brotou');
+      }
+    });
+    J.quedas = J.quedas.filter(function (q) { return !q.fim; });
+    J.solos.forEach(function (s) { if (s.cura > 0 && s.cura < 1) s.cura = Math.min(1, s.cura + dt * .8); });
+
+    J.particulas.forEach(function (pt) { pt.x += pt.vx * dt - dx * .5; pt.y += pt.vy * dt; pt.vy += 200 * dt; pt.v -= dt; });
+    J.particulas = J.particulas.filter(function (pt) { return pt.v > 0; });
+
+    if (J.t >= DURACAO || J.vidas <= 0 || J.energia <= 0) terminar();
+  }
+
+  function explodir(x, y, cor, n) {
+    if (reduz) return;
+    for (var i = 0; i < n; i++) J.particulas.push({ x: x, y: y, vx: rnd(-90, 90), vy: rnd(-150, 20), v: rnd(.4, .8), cor: cor });
+  }
+
+  // ---------- Desenho ----------
+  function mistura(a, b, t) {
+    var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
+    var r = Math.round((A >> 16) + ((B >> 16) - (A >> 16)) * t), g = Math.round(((A >> 8) & 255) + (((B >> 8) & 255) - ((A >> 8) & 255)) * t), bl = Math.round((A & 255) + ((B & 255) - (A & 255)) * t);
+    return 'rgb(' + r + ',' + g + ',' + bl + ')';
+  }
+  function desenharFundo(p, x) {
+    var g = cx.createLinearGradient(0, 0, 0, CHAO);
+    g.addColorStop(0, mistura('#0b1824', '#06141a', p)); g.addColorStop(1, mistura('#2a3b4a', '#12352e', p));
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = '#fff';
+    estrelas.forEach(function (s) { cx.globalAlpha = .25 + .6 * p * (s[2] / 1.8); cx.fillRect((s[0] - x * .02 + W) % W, s[1], s[2], s[2]); });
+    cx.globalAlpha = 1;
+    cx.fillStyle = '#f3efd8'; cx.beginPath(); cx.arc(780, 90, 34, 0, 7); cx.fill();
+    cx.fillStyle = mistura('#0b1824', '#06141a', p); cx.beginPath(); cx.arc(795, 82, 30, 0, 7); cx.fill();
+    // serra ao fundo, mais verde perto da floresta
+    cx.fillStyle = mistura('#1e2d38', '#173a2c', p);
+    cx.beginPath(); cx.moveTo(0, CHAO);
+    for (var i = 0; i <= W; i += 20) { var xx = i + x * .08; cx.lineTo(i, CHAO - 150 - Math.sin(xx / 140) * 40 - Math.sin(xx / 53) * 15); }
+    cx.lineTo(W, CHAO); cx.fill();
+    // cidade distante, que some na floresta
+    if (p < .9) {
+      cx.fillStyle = 'rgba(28,40,50,' + (1 - p) + ')';
+      for (var b = 0; b < 14; b++) {
+        var bx = ((b * 97 - x * .2) % (W + 100) + W + 100) % (W + 100) - 50, bh = 60 + (b * 53 % 90);
+        cx.fillRect(bx, CHAO - bh, 46, bh);
+      }
+    }
+  }
+  function desenharCopa(c, p) {
+    var base = CHAO, topo = CHAO - c.h;
+    cx.fillStyle = '#3b2a1e'; cx.fillRect(c.x - 7, topo, 14, c.h);
+    var verde = c.plantada ? '#4f9e2f' : mistura('#2f6b35', '#2c7a39', p);
+    cx.fillStyle = verde;
+    [[0, 0, 1], [-.6, .3, .7], [.6, .3, .7]].forEach(function (k) { cx.beginPath(); cx.arc(c.x + c.r * k[0], topo + c.r * k[1], c.r * k[2], 0, 7); cx.fill(); });
+    cx.fillStyle = 'rgba(255,255,255,.06)'; cx.beginPath(); cx.arc(c.x - c.r * .3, topo - c.r * .3, c.r * .5, 0, 7); cx.fill();
+  }
+  function desenharPredio(o) {
+    var y = CHAO - o.h;
+    cx.fillStyle = o.cor; cx.fillRect(o.x, y, o.w, o.h);
+    cx.fillStyle = '#2f3f4a'; cx.fillRect(o.x - 3, y - 6, o.w + 6, 6);
+    for (var jy = y + 14; jy < CHAO - 16; jy += 26) for (var jx = o.x + 10; jx < o.x + o.w - 14; jx += 22) {
+      var acesa = ((jx * 7 + jy * 13 + Math.floor(o.jan * 100)) % 5) < 2;
+      cx.fillStyle = acesa ? '#f6d77a' : '#2a3843'; cx.fillRect(jx, jy, 11, 14);
+    }
+  }
+  function desenharLuz(l) {
+    var topo = CHAO - l.h;
+    var g = cx.createLinearGradient(0, topo, 0, CHAO);
+    g.addColorStop(0, 'rgba(255,236,160,.42)'); g.addColorStop(1, 'rgba(255,236,160,.02)');
+    cx.fillStyle = g; cx.beginPath(); cx.moveTo(l.x - 6, topo + 6); cx.lineTo(l.x - 6 - l.h * .45, CHAO); cx.lineTo(l.x + 6 + l.h * .45, CHAO); cx.lineTo(l.x + 6, topo + 6); cx.fill();
+    cx.fillStyle = '#56636c'; cx.fillRect(l.x + 14, topo, 5, l.h); cx.fillRect(l.x - 6, topo - 3, 26, 5);
+    cx.fillStyle = '#fff3c4'; cx.beginPath(); cx.arc(l.x, topo + 4, 7, 0, 7); cx.fill();
+  }
+  function desenharFio(f) {
+    cx.strokeStyle = '#7a8790'; cx.lineWidth = 2.5; cx.beginPath();
+    for (var i = 0; i <= 20; i++) { var t = i / 20; cx.lineTo(f.x + t * f.w, f.y + Math.sin(t * Math.PI) * 16); }
+    cx.stroke();
+    cx.fillStyle = '#4c5961'; cx.fillRect(f.x - 4, f.y - 4, 8, CHAO - f.y + 4); cx.fillRect(f.x + f.w - 4, f.y - 4, 8, CHAO - f.y + 4);
+  }
+  function desenharChao(p) {
+    cx.fillStyle = mistura('#3a3f3d', '#25402a', p); cx.fillRect(0, CHAO, W, H - CHAO);
+    cx.fillStyle = mistura('#4a514d', '#3b6b33', p); cx.fillRect(0, CHAO, W, 8);
+    J.solos.forEach(function (s) {
+      cx.fillStyle = '#7a5a3a'; cx.fillRect(s.x, CHAO, s.w, 10);
+      cx.fillStyle = '#5e4128';
+      for (var i = 6; i < s.w - 6; i += 14) cx.fillRect(s.x + i, CHAO + 12, 6, 3);
+      if (s.cura > 0) {                          // muda crescendo
+        var h = 8 + s.cura * 70, mx = s.x + s.w / 2;
+        cx.fillStyle = '#5a3b24'; cx.fillRect(mx - 3, CHAO - h, 6, h);
+        cx.fillStyle = '#6bc43b'; cx.beginPath(); cx.arc(mx, CHAO - h, 6 + s.cura * 28, 0, 7); cx.fill();
+        cx.fillStyle = '#4f9e2f'; cx.fillRect(s.x, CHAO, s.w, 6);
+      }
+    });
+  }
+  function desenharItem(it) {
+    var y = it.y + (it.fruto ? 0 : Math.sin(it.fase) * 10);
+    if (it.fruto) {
+      cx.fillStyle = '#e8590c'; cx.beginPath(); cx.arc(it.x, y, 9, 0, 7); cx.fill();
+      cx.fillStyle = '#ff9248'; cx.beginPath(); cx.arc(it.x - 3, y - 3, 3, 0, 7); cx.fill();
+      cx.fillStyle = '#5fbf3a'; cx.beginPath(); cx.ellipse(it.x + 4, y - 10, 6, 3, -.6, 0, 7); cx.fill();
+    } else {
+      cx.fillStyle = '#0d0d0d'; cx.beginPath(); cx.ellipse(it.x, y, 5, 3, 0, 0, 7); cx.fill();
+      cx.strokeStyle = 'rgba(220,240,255,.8)'; cx.lineWidth = 1.2;
+      var b = Math.sin(it.fase * 4) * 3;
+      cx.beginPath(); cx.ellipse(it.x - 2, y - 5 + b * .3, 4, 2, -.5, 0, 7); cx.stroke();
+      cx.beginPath(); cx.ellipse(it.x + 2, y - 5 - b * .3, 4, 2, .5, 0, 7); cx.stroke();
+      cx.strokeStyle = '#0d0d0d'; cx.beginPath(); cx.moveTo(it.x + 4, y); cx.lineTo(it.x + 10, y + 2); cx.stroke();
+    }
+  }
+  function desenharMorcego(m) {
+    if (m.inv > 0 && Math.floor(m.inv * 10) % 2 === 0) return;
+    var x = 160, y = m.y, a = Math.sin(m.asa) * 14, fru = tipo === 'fru';
+    var corpo = fru ? '#6b4a3a' : '#4a3d36', asa = fru ? '#4e3328' : '#3a2f2a';
+    cx.save(); cx.translate(x, y); cx.rotate(Math.max(-.35, Math.min(.35, m.vy / 900)));
+    cx.fillStyle = asa;
+    [-1, 1].forEach(function (lado) {
+      cx.beginPath(); cx.moveTo(0, -2);
+      cx.quadraticCurveTo(lado * 18, -14 - a, lado * 34, -6 - a * 1.4);
+      cx.quadraticCurveTo(lado * 30, 2 - a * .3, lado * 24, 6);
+      cx.quadraticCurveTo(lado * 18, 2, lado * 12, 9);
+      cx.quadraticCurveTo(lado * 6, 4, 0, 8); cx.fill();
+    });
+    cx.fillStyle = corpo; cx.beginPath(); cx.ellipse(0, 2, 9, 12, 0, 0, 7); cx.fill();
+    cx.beginPath(); cx.arc(0, -10, 8, 0, 7); cx.fill();
+    // orelhas: grandes no insetívoro
+    var o = fru ? 6 : 10;
+    cx.beginPath(); cx.moveTo(-6, -14); cx.lineTo(-4 - o * .3, -14 - o); cx.lineTo(-1, -15); cx.fill();
+    cx.beginPath(); cx.moveTo(6, -14); cx.lineTo(4 + o * .3, -14 - o); cx.lineTo(1, -15); cx.fill();
+    if (fru) { cx.fillStyle = '#8a6252'; cx.beginPath(); cx.moveTo(-2, -9); cx.lineTo(0, -15); cx.lineTo(2, -9); cx.fill(); } // folha nasal
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(-3, -11, 2, 0, 7); cx.fill(); cx.beginPath(); cx.arc(3, -11, 2, 0, 7); cx.fill();
+    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(-2.6, -11, 1, 0, 7); cx.fill(); cx.beginPath(); cx.arc(3.4, -11, 1, 0, 7); cx.fill();
+    cx.restore();
+  }
+  function desenhar() {
+    if (!J) novoJogo();
+    var p = prog();
+    desenharFundo(p, J.t * 210);
+    J.luzes.forEach(desenharLuz);
+    J.copas.forEach(function (c) { desenharCopa(c, p); });
+    J.obst.forEach(desenharPredio);
+    J.fios.forEach(desenharFio);
+    desenharChao(p);
+    J.itens.forEach(desenharItem);
+    J.quedas.forEach(function (q) { cx.fillStyle = '#c9a26b'; cx.beginPath(); cx.ellipse(q.x, q.y, 3, 4.5, 0, 0, 7); cx.fill(); });
+    desenharMorcego(J.morc);
+    J.particulas.forEach(function (pt) { cx.globalAlpha = Math.max(0, pt.v * 1.4); cx.fillStyle = pt.cor; cx.fillRect(pt.x, pt.y, 4, 4); });
+    cx.globalAlpha = 1;
+    // barra de percurso cidade → floresta
+    cx.fillStyle = 'rgba(8,20,28,.7)'; cx.fillRect(W / 2 - 160, H - 26, 320, 14);
+    cx.fillStyle = '#7ddc3c'; cx.fillRect(W / 2 - 158, H - 24, 316 * p, 10);
+    cx.fillStyle = '#dbe7e0'; cx.font = '600 12px "Source Sans 3", sans-serif'; cx.textAlign = 'right'; cx.fillText('Cidade', W / 2 - 168, H - 15);
+    cx.textAlign = 'left'; cx.fillText('Floresta', W / 2 + 168, H - 15);
+  }
+
+  // ---------- Placar ----------
+  var hE = document.getElementById('h-energia'), hV = document.getElementById('h-vidas'), hM = document.getElementById('h-meta'), hT = document.getElementById('h-tempo');
+  function placar() {
+    hE.style.width = J.energia + '%'; hE.style.background = J.energia < 25 ? '#ff6b4a' : '#7ddc3c';
+    hV.textContent = '♥♥♥'.slice(0, Math.max(0, J.vidas)) + '♡♡♡'.slice(0, 3 - Math.max(0, J.vidas));
+    hM.textContent = tipo === 'fru' ? ('Árvores ' + J.arvoresPlantadas + '  Sementes ' + J.sementes) : ('Saúde urbana ' + Math.round(J.saude) + '%');
+    hT.textContent = Math.max(0, Math.ceil(DURACAO - J.t)) + ' s';
+  }
+
+  // ---------- Fim ----------
+  var fatos = {
+    fru: ['Morcegos frugívoros como o <i>Artibeus lituratus</i> espalham sementes de figueiras, embaúbas e outras plantas pioneiras, que estão entre as primeiras a ocupar áreas abertas.',
+          'Os morcegos frugívoros voam entre fragmentos de mata. Quanto mais árvores houver no caminho, mais longe as sementes chegam.'],
+    ins: ['Morcegos insetívoros como o <i>Myotis nigricans</i> caçam insetos voando, à noite, guiados pela ecolocalização.',
+          'Luzes fortes e a falta de árvores dificultam a vida de muitos morcegos na cidade. Ruas arborizadas funcionam como corredores ecológicos.']
+  };
+  function terminar() {
+    rodando = false; bPausa.hidden = true; segurando = false; elAviso.classList.remove('ver');
+    var chegou = J.t >= DURACAO;
+    document.getElementById('f-titulo').textContent = chegou ? 'Você chegou à floresta!' : (J.vidas <= 0 ? 'Muitos obstáculos no caminho' : 'Faltou energia no caminho');
+    var n = tipo === 'fru'
+      ? [[J.arvoresPlantadas, 'árvores plantadas'], [J.frutos, 'frutos comidos'], [Math.round(J.t) + ' s', 'de voo']]
+      : [[Math.round(J.saude) + '%', 'saúde urbana'], [J.insetos, 'insetos comidos'], [Math.round(J.t) + ' s', 'de voo']];
+    document.getElementById('f-numeros').innerHTML = n.map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('');
+    var dica = chegou ? '' : (J.vidas <= 0 ? ' Dica: segure para subir antes de chegar aos prédios e passe por cima dos fios.' : ' Dica: voe baixo sobre as copas das árvores para recuperar energia.');
+    var f = fatos[tipo][Math.floor(Math.random() * fatos[tipo].length)];
+    document.getElementById('f-sabia').innerHTML = '<strong>Você sabia?</strong> ' + f + dica;
+    document.getElementById('f-sabia-m').innerHTML = document.getElementById('f-sabia').innerHTML;
+    tFim.hidden = false; document.getElementById('denovo').focus();
+  }
+
+  // ---------- Laço ----------
+  function laco(agora) {
+    if (!rodando || pausado) return;
+    var dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora;
+    atualizar(dt); desenhar(); placar();
+    if (rodando) requestAnimationFrame(laco);
+  }
+  novoJogo(); J.t = 20; gerarCena(); desenhar();
+  function gerarCena() { for (var i = 0; i < 300; i++) { gerar(1 / 30); [J.obst, J.itens, J.copas, J.luzes, J.solos, J.fios].forEach(function (a) { a.forEach(function (o) { o.x -= 7; }); }); } }
+})();
+</script>
+</body>
+</html>
