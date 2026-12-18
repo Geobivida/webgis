@@ -200,7 +200,7 @@
   var reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function ajustar() {
-    var r = palco.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var r = palco.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
     cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
   }
@@ -242,6 +242,7 @@
 
   function comecar() {
     document.getElementById('f-sabia-m').innerHTML = '';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     novoJogo(); limparEfeitos(); tIni.hidden = true; tFim.hidden = true; tPausa.hidden = true; bPausa.hidden = false;
     rodando = true; pausado = false; ultimo = performance.now();
     avisar(tipo === 'fru' ? 'Pegue frutos e solte as sementes sobre o solo marrom, sem vegetação.' : 'Cace os mosquitos no ar e fuja da claridade forte das luzes.');
@@ -643,7 +644,7 @@
     var off = J.dist / 2, ini = Math.floor(off / 8), d = off % 8, i;
     for (i = 0; i <= PW / 8 + 1; i++) {
       var id = ini + i, grama = ruido(Math.floor(id / 5) + .37) < p * 1.25 - .12;
-      px.drawImage(grama ? GRAMA[id % 6] : CALCADA[id % 4], Math.round(i * 8 - d), PCHAO - 5);
+      px.drawImage(grama ? GRAMA[((id % 6) + 6) % 6] : CALCADA[((id % 4) + 4) % 4], Math.round(i * 8 - d), PCHAO - 5);
     }
     J.solos.forEach(function (s) {
       if (!s.seed) s.seed = 1 + Math.floor(Math.random() * 1e6);
@@ -692,7 +693,7 @@
   function limparEfeitos() { FX.bokeh = []; FX.vaga = []; FX.ecos = []; FX.tEco = 0; }
   function efeitos(dt) {
     var p = prog(), dx = J.vel * dt;
-    if (!reduz && Math.random() < dt * 2) FX.bokeh.push({ x: W + 50, y: rnd(40, 450), r: rnd(14, 44), a: rnd(.05, .15), par: rnd(.3, 1.8), quente: Math.random() > p });
+    if (!reduz && !leve && Math.random() < dt * 2) FX.bokeh.push({ x: W + 50, y: rnd(40, 450), r: rnd(14, 44), a: rnd(.05, .15), par: rnd(.3, 1.8), quente: Math.random() > p });
     FX.bokeh.forEach(function (b) { b.x -= dx * b.par; });
     FX.bokeh = FX.bokeh.filter(function (b) { return b.x > -60; });
     if (p > .3 && FX.vaga.length < 40 && Math.random() < dt * 7 * p) FX.vaga.push({ x: rnd(80, W + 40), y: rnd(250, 460), f: Math.random() * 6, vx: rnd(-14, 14), vy: rnd(-8, 8), idade: 0 });
@@ -705,7 +706,7 @@
   function desenharLuzes(p, t) {
     cx.globalCompositeOperation = 'lighter';
     brilhar(BR.lua, 780, 90, 150, .38);
-    if (p > .4) {
+    if (p > .4 && !leve) {
       var a = (p - .4) * .13;
       for (var i = 0; i < 5; i++) {
         var x0 = 660 + i * 85 + Math.sin(t * .3 + i * 1.7) * 12, g = cx.createLinearGradient(x0, 0, x0 - 240, 500);
@@ -778,11 +779,13 @@
     cx.fillStyle = g; cx.fillRect(0, CHAO - 70, W, 80);
     // primeiro plano desfocado
     desenharPerto(p); cx.imageSmoothingEnabled = true; cx.globalAlpha = .94; cx.drawImage(perto, 0, 0, W, H); cx.globalAlpha = 1;
-    // gradação de cor e vinheta
-    cx.globalCompositeOperation = 'soft-light';
-    g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(70,120,210,.4)'); g.addColorStop(1, 'rgba(255,150,70,.3)');
-    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-    cx.globalCompositeOperation = 'source-over';
+    // gradação de cor e vinheta (desligada em aparelhos lentos)
+    if (!leve) {
+      cx.globalCompositeOperation = 'soft-light';
+      g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(70,120,210,.4)'); g.addColorStop(1, 'rgba(255,150,70,.3)');
+      cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      cx.globalCompositeOperation = 'source-over';
+    }
     cx.drawImage(VINHETA, 0, 0, W, H);
     // percurso cidade → floresta
     cx.fillStyle = 'rgba(6,14,22,.75)'; cx.fillRect(W / 2 - 162, H - 28, 324, 16);
@@ -823,10 +826,16 @@
   }
 
   // ---------- Laço ----------
+  // Se o aparelho não der conta, o jogo desliga os efeitos mais pesados (modo leve).
+  var leve = false, custo = 0;
   function laco(agora) {
     if (!rodando || pausado) return;
-    var dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora;
-    atualizar(dt); efeitos(dt); desenhar(); placar();
+    var dt = Math.max(0, Math.min(.05, (agora - ultimo) / 1000)); ultimo = agora;
+    var t0 = performance.now();
+    try { atualizar(dt); efeitos(dt); desenhar(); placar(); }
+    catch (err) { if (window.console) console.error('Guardião da Mata:', err); }
+    custo = custo * .95 + (performance.now() - t0) * .05;
+    if (!leve && J.t > 3 && custo > 20) leve = true;
     if (rodando) requestAnimationFrame(laco);
   }
   document.querySelectorAll('.escolha button').forEach(function (b) {
