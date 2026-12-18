@@ -3,200 +3,359 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Morcegos de Joinville – registros de ocorrência</title>
-<meta name="description" content="Mapa interativo dos registros de ocorrência de morcegos (Chiroptera) de Joinville, SC. Projeto do Mestrado Profissional em Tecnologia e Ambiente (PPGTA/IFC).">
+<title>Visualizador – Morcegos de Joinville</title>
+<meta name="description" content="Visualizador dos registros de ocorrência de morcegos (Chiroptera) de Joinville, SC. Projeto do Mestrado Profissional em Tecnologia e Ambiente (PPGTA/IFC).">
 <link rel="icon" type="image/png" href="../assets/logo-geobivida-64.png">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --mata:#0b4f24; --broto:#47a819; --estuario:#2f5d6b; --papel:#f5f7f2; --tinta:#16221b; --cinza:#5a6a60; --linha:#d7e0d4;
+    --mata:#0b4f24; --mata2:#0f6230; --broto:#47a819; --papel:#f3f6f2; --tinta:#16221b; --cinza:#5a6a60; --linha:#d5ded2;
     --phy:#2e7d32; --ves:#1f5fa8; --noc:#c27100;
-    --sans:"Source Sans 3", system-ui, sans-serif; --serif:"Source Serif 4", Georgia, serif;
+    --sans:"Source Sans 3", system-ui, sans-serif;
   }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; }
-  body { display:flex; flex-direction:column; color:var(--tinta); font:15px/1.5 var(--sans); background:#fff; }
+  html, body { margin:0; height:100%; overflow:hidden; }
+  body { display:flex; flex-direction:column; font:14px/1.45 var(--sans); color:var(--tinta); }
   a { color:var(--mata); }
-  :focus-visible { outline:3px solid var(--broto); outline-offset:2px; }
+  button { font:inherit; cursor:pointer; }
+  :focus-visible { outline:3px solid var(--broto); outline-offset:1px; }
 
-  .barra { display:flex; align-items:center; justify-content:space-between; height:52px; padding:0 18px; border-bottom:1px solid var(--linha); flex:none; }
-  .barra a.marca { display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--mata); font-weight:700; }
-  .barra a.marca img { width:26px; height:26px; }
-  .barra .baixar { font-weight:600; font-size:.92rem; }
+  /* Barra superior */
+  .topo { flex:none; display:flex; align-items:center; gap:14px; height:54px; padding:0 14px; background:var(--mata); color:#fff; }
+  .topo .marca { display:flex; align-items:center; gap:8px; color:#fff; text-decoration:none; font-weight:700; }
+  .topo .marca img { width:28px; height:28px; background:#fff; border-radius:4px; padding:2px; }
+  .topo .titulo { font-size:1.05rem; font-weight:600; padding-left:14px; border-left:1px solid rgba(255,255,255,.35); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .topo .acoes { margin-left:auto; display:flex; gap:6px; }
+  .topo .acoes a { color:#fff; text-decoration:none; font-weight:600; padding:7px 12px; border:1px solid rgba(255,255,255,.5); border-radius:3px; white-space:nowrap; }
+  .topo .acoes a:hover { background:rgba(255,255,255,.12); }
 
-  main { flex:1; display:flex; min-height:0; }
-  aside { width:360px; flex:none; overflow:auto; border-right:1px solid var(--linha); background:#fff; }
-  .bloco { padding:20px 22px; border-bottom:1px solid var(--linha); }
-  .bloco:last-child { border-bottom:none; }
-  h1 { font-size:1.55rem; line-height:1.15; font-weight:700; color:var(--mata); margin:0 0 8px; letter-spacing:-.01em; }
-  .sub { font:14px/1.5 var(--serif); color:var(--cinza); margin:0; }
-  h2 { font-size:1rem; font-weight:700; margin:0 0 10px; color:var(--tinta); }
+  .corpo { flex:1; display:flex; min-height:0; position:relative; }
 
-  .numeros { display:grid; grid-template-columns:repeat(3,1fr); background:var(--papel); }
-  .numeros div { padding:14px 0 12px; text-align:center; border-right:1px solid var(--linha); }
-  .numeros div:last-child { border-right:none; }
-  .numeros b { display:block; font-size:1.7rem; line-height:1; color:var(--mata); }
-  .numeros span { font-size:.85rem; color:var(--cinza); }
+  /* Painel lateral com abas */
+  .painel { width:340px; flex:none; display:flex; flex-direction:column; background:#fff; border-right:1px solid var(--linha); transition:margin-left .2s; }
+  .painel.fechado { margin-left:-340px; }
+  @media (prefers-reduced-motion: reduce) { .painel { transition:none; } }
+  .abas { display:flex; flex:none; border-bottom:1px solid var(--linha); background:var(--papel); }
+  .abas button { flex:1; padding:11px 6px; border:none; background:none; font-weight:600; color:var(--cinza); border-bottom:3px solid transparent; }
+  .abas button[aria-selected="true"] { color:var(--mata); border-bottom-color:var(--mata); background:#fff; }
+  .conteudo { flex:1; overflow:auto; }
+  .aba { padding:14px 16px; }
+  .aba[hidden] { display:none; }
+  .busca { width:100%; padding:8px 10px; border:1px solid #b9c6b5; border-radius:3px; font:inherit; margin-bottom:12px; }
 
-  label { display:block; font-weight:700; margin-bottom:6px; }
-  select { width:100%; padding:9px 10px; font:inherit; border:1px solid #b9c6b5; border-radius:3px; background:#fff; }
-  #resultado { margin:8px 0 0; font-size:.9rem; color:var(--cinza); min-height:1.4em; }
+  .grupo { border:1px solid var(--linha); border-radius:3px; margin-bottom:10px; }
+  .grupo > summary { list-style:none; padding:9px 12px; font-weight:700; background:var(--papel); cursor:pointer; display:flex; justify-content:space-between; }
+  .grupo > summary::-webkit-details-marker { display:none; }
+  .grupo > summary::after { content:"−"; color:var(--cinza); }
+  .grupo:not([open]) > summary::after { content:"+"; }
+  .camada { display:flex; align-items:center; gap:9px; padding:8px 12px; border-top:1px solid var(--linha); }
+  .camada input { width:16px; height:16px; accent-color:var(--mata); margin:0; }
+  .camada label { flex:1; cursor:pointer; }
+  .camada .qt { color:var(--cinza); font-variant-numeric:tabular-nums; }
+  .sw { width:13px; height:13px; border-radius:50%; flex:none; border:2px solid #fff; box-shadow:0 0 0 1px #8f9c8e; }
+  .sw.linha { border-radius:0; height:3px; width:16px; border:none; box-shadow:none; background:#fff; outline:1px solid #8f9c8e; }
+  .opacidade { padding:4px 12px 10px 37px; display:flex; align-items:center; gap:8px; color:var(--cinza); font-size:.85rem; }
+  .opacidade input { flex:1; accent-color:var(--mata); }
 
-  .legenda { list-style:none; padding:0; margin:0; }
-  .legenda li { display:flex; align-items:center; gap:10px; margin:6px 0; }
-  .sw { width:14px; height:14px; border-radius:50%; flex:none; border:2px solid #fff; box-shadow:0 0 0 1px #9aa79a; }
-  .tamanhos { display:flex; align-items:flex-end; gap:14px; margin-top:12px; font-size:.85rem; color:var(--cinza); }
+  .campo { margin:4px 0 14px; }
+  .campo label { display:block; font-weight:700; margin-bottom:5px; }
+  .campo select { width:100%; padding:8px; font:inherit; border:1px solid #b9c6b5; border-radius:3px; background:#fff; }
+  #resultado { color:var(--cinza); margin:6px 0 0; min-height:1.3em; }
+
+  .legenda h3, .sobre h3 { font-size:.95rem; margin:14px 0 8px; }
+  .legenda h3:first-child, .sobre h3:first-child { margin-top:0; }
+  .legenda ul { list-style:none; padding:0; margin:0; }
+  .legenda li { display:flex; align-items:center; gap:9px; margin:6px 0; }
+  .tamanhos { display:flex; align-items:flex-end; gap:16px; color:var(--cinza); }
   .tamanhos span { display:flex; flex-direction:column; align-items:center; gap:4px; }
   .tamanhos i { display:block; border-radius:50%; background:#c9d4c6; }
+  .sobre p { margin:0 0 10px; }
+  .fontes { list-style:none; padding:0; margin:0 0 10px; }
+  .fontes li { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px dotted var(--linha); }
+  .fontes li span:last-child { font-weight:600; font-variant-numeric:tabular-nums; }
+  .aviso { background:#fff6e5; border-left:3px solid var(--noc); padding:9px 11px; margin:0 0 12px; }
 
-  .fontes { list-style:none; padding:0; margin:0; }
-  .fontes li { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px dotted var(--linha); }
-  .fontes li span:last-child { font-variant-numeric:tabular-nums; font-weight:600; }
-  .texto { font:14px/1.55 var(--serif); margin:0 0 10px; }
-  .texto:last-child { margin-bottom:0; }
-  .aviso-dados { background:var(--papel); border-left:3px solid var(--broto); padding:10px 12px; font:14px/1.5 var(--serif); margin:0; }
-
-  #mapa { flex:1; min-height:320px; background:#dfe6dd; }
+  /* Mapa e ferramentas */
+  .mapa-area { flex:1; position:relative; min-width:0; }
+  #mapa { position:absolute; inset:0 0 28px 0; background:#dfe6dd; }
+  .alternar { position:absolute; top:10px; left:10px; z-index:1000; width:34px; height:34px; border:1px solid #b9c6b5; border-radius:3px; background:#fff; color:var(--mata); font-weight:700; }
+  .ferramentas { position:absolute; top:10px; right:10px; z-index:1000; display:flex; flex-direction:column; background:#fff; border:1px solid #b9c6b5; border-radius:3px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  .ferramentas button { width:36px; height:36px; border:none; border-bottom:1px solid var(--linha); background:#fff; color:var(--tinta); display:flex; align-items:center; justify-content:center; }
+  .ferramentas button:last-child { border-bottom:none; }
+  .ferramentas button:hover, .ferramentas button[aria-pressed="true"] { background:#e3efdf; color:var(--mata); }
+  .ferramentas svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .mapas-base { position:absolute; right:56px; top:10px; z-index:1000; background:#fff; border:1px solid #b9c6b5; border-radius:3px; padding:8px 10px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  .mapas-base[hidden] { display:none; }
+  .mapas-base label { display:flex; align-items:center; gap:8px; padding:4px 0; white-space:nowrap; cursor:pointer; }
+  .medida { position:absolute; left:50%; transform:translateX(-50%); bottom:40px; z-index:1000; background:#fff; border:1px solid #b9c6b5; border-radius:3px; padding:6px 12px; font-weight:600; }
+  .medida[hidden] { display:none; }
+  .status { position:absolute; left:0; right:0; bottom:0; height:28px; display:flex; align-items:center; gap:18px; padding:0 10px; background:var(--papel); border-top:1px solid var(--linha); font-size:.82rem; color:var(--cinza); font-variant-numeric:tabular-nums; }
+  .status span { white-space:nowrap; }
+  .status .credito { margin-left:auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .leaflet-control-attribution { display:none; }
   .leaflet-container { font:13px/1.4 var(--sans); }
-  .popup h3 { margin:0 0 2px; font-size:1rem; color:var(--mata); }
-  .popup .meta { color:var(--cinza); font-size:.85rem; margin-bottom:6px; }
-  .popup table { border-collapse:collapse; width:100%; }
-  .popup td { padding:4px 2px; border-top:1px solid #e6ece4; vertical-align:top; }
-  .popup td:last-child { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
-  .popup small { color:var(--cinza); }
-  .popup .aviso { background:#fff4e0; border-left:3px solid var(--noc); padding:4px 6px; margin-top:6px; font-size:.82rem; }
+  .pop h3 { margin:0 0 2px; font-size:1rem; color:var(--mata); }
+  .pop .meta { color:var(--cinza); font-size:.85rem; margin-bottom:6px; }
+  .pop table { border-collapse:collapse; width:100%; }
+  .pop td { padding:4px 2px; border-top:1px solid #e6ece4; vertical-align:top; }
+  .pop td:last-child { text-align:right; font-weight:600; }
+  .pop small { color:var(--cinza); }
+  .pop .alerta { background:#fff4e0; border-left:3px solid var(--noc); padding:4px 6px; margin-top:6px; font-size:.82rem; }
 
-  @media (max-width: 820px) {
-    main { flex-direction:column; }
-    #mapa { flex:none; height:62vh; order:-1; }
-    aside { width:auto; border-right:none; overflow:visible; }
-    body { height:auto; }
-    html, body { height:auto; }
+  @media (max-width: 760px) {
+    .topo .titulo { display:none; }
+    .topo .acoes a.sec { display:none; }
+    .painel { position:absolute; z-index:1100; top:0; bottom:0; left:0; width:86vw; max-width:340px; box-shadow:2px 0 10px rgba(0,0,0,.2); }
+    .painel.fechado { margin-left:-100vw; }
+    .status #coord-gd, .status .coord-utm { display:none; }
   }
 </style>
 </head>
 <body>
-<div class="barra">
+<header class="topo">
   <a class="marca" href="../"><img src="../assets/logo-geobivida-64.png" alt="">GeoBivida</a>
-  <a class="baixar" href="dados/base_quiropteros_dwc.csv" download>Baixar os dados (CSV)</a>
-</div>
-<main>
-  <aside>
-    <div class="bloco">
-      <h1>Morcegos de Joinville</h1>
-      <p class="sub">Registros de ocorrência de morcegos (Chiroptera) reunidos de dados abertos, relatórios do licenciamento ambiental e inventários locais.</p>
+  <span class="titulo">Visualizador – Morcegos de Joinville, SC</span>
+  <nav class="acoes" aria-label="Ações">
+    <a class="sec" href="#" data-ir="sobre">Sobre o projeto</a>
+    <a href="dados/base_quiropteros_dwc.csv" download>Baixar dados (CSV)</a>
+  </nav>
+</header>
+
+<div class="corpo">
+  <aside class="painel" id="painel" aria-label="Painel de camadas">
+    <div class="abas" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="aba-camadas" id="t-camadas">Camadas</button>
+      <button role="tab" aria-selected="false" aria-controls="aba-legenda" id="t-legenda">Legenda</button>
+      <button role="tab" aria-selected="false" aria-controls="aba-sobre" id="t-sobre">Sobre</button>
     </div>
-    <div class="numeros" id="stats"></div>
-    <div class="bloco">
-      <label for="filtro">Onde a espécie foi registrada</label>
-      <select id="filtro"><option value="">Todas as espécies</option></select>
-      <p id="resultado" aria-live="polite"></p>
-    </div>
-    <div class="bloco">
-      <h2>Legenda</h2>
-      <ul class="legenda">
-        <li><span class="sw" style="background:var(--phy)"></span>Só Phyllostomidae</li>
-        <li><span class="sw" style="background:var(--ves)"></span>Com Vespertilionidae</li>
-        <li><span class="sw" style="background:var(--noc)"></span>Com Noctilionidae</li>
-      </ul>
-      <div class="tamanhos" aria-hidden="true">
-        <span><i style="width:12px;height:12px"></i>1</span>
-        <span><i style="width:22px;height:22px"></i>15</span>
-        <span><i style="width:32px;height:32px"></i>40 registros</span>
-      </div>
-    </div>
-    <div class="bloco">
-      <p class="aviso-dados">Os pontos mostram onde houve amostragem, não onde as espécies vivem nem quantas existem. As encostas da Serra do Mar, a oeste, quase não foram amostradas.</p>
-    </div>
-    <div class="bloco">
-      <h2>Fontes dos registros</h2>
-      <ul class="fontes" id="fontes"></ul>
-      <p class="texto" style="margin-top:10px">Registros repetidos entre fontes foram removidos, mantendo sempre o registro do SiBBr.</p>
-    </div>
-    <div class="bloco">
-      <h2>Sobre o projeto</h2>
-      <p class="texto">Projeto do Mestrado Profissional em Tecnologia e Ambiente do Instituto Federal Catarinense (PPGTA/IFC, Campus Araquari). Autor: Mateus Lopes da Silva Tosetto. Orientador: Prof. Sandro Augusto Rhoden.</p>
-      <p class="texto">O livro <i>Protocolo metodológico: criação de WebGIS para dados ambientais</i>, que mostra como fazer este mapa, está em preparação e terá publicação gratuita, com ISBN.</p>
-      <p class="texto">Limite municipal: SIMGeo Joinville. Versão dos dados: 14/12/2026.</p>
+    <div class="conteudo">
+      <section class="aba" id="aba-camadas" role="tabpanel" aria-labelledby="t-camadas">
+        <input class="busca" id="busca" type="search" placeholder="Buscar camada" aria-label="Buscar camada">
+        <details class="grupo" open>
+          <summary>Biodiversidade – Chiroptera</summary>
+          <div class="camada" data-nome="phyllostomidae morcegos frugívoros"><input type="checkbox" id="c-phy" checked><span class="sw" style="background:var(--phy)"></span><label for="c-phy">Phyllostomidae</label><span class="qt" id="q-phy"></span></div>
+          <div class="camada" data-nome="vespertilionidae morcegos insetívoros"><input type="checkbox" id="c-ves" checked><span class="sw" style="background:var(--ves)"></span><label for="c-ves">Vespertilionidae</label><span class="qt" id="q-ves"></span></div>
+          <div class="camada" data-nome="noctilionidae morcego pescador"><input type="checkbox" id="c-noc" checked><span class="sw" style="background:var(--noc)"></span><label for="c-noc">Noctilionidae</label><span class="qt" id="q-noc"></span></div>
+          <div class="opacidade"><span>Opacidade</span><input type="range" id="op-pontos" min="20" max="100" value="92" aria-label="Opacidade dos pontos"></div>
+        </details>
+        <details class="grupo" open>
+          <summary>Limites</summary>
+          <div class="camada" data-nome="limite municipal joinville simgeo"><input type="checkbox" id="c-lim" checked><span class="sw linha"></span><label for="c-lim">Limite municipal (SIMGeo)</label></div>
+        </details>
+        <div class="campo">
+          <label for="filtro">Filtrar por espécie</label>
+          <select id="filtro"><option value="">Todas as espécies</option></select>
+          <p id="resultado" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="aba legenda" id="aba-legenda" role="tabpanel" aria-labelledby="t-legenda" hidden>
+        <h3>Cor: famílias presentes na localidade</h3>
+        <ul>
+          <li><span class="sw" style="background:var(--phy)"></span>Só Phyllostomidae</li>
+          <li><span class="sw" style="background:var(--ves)"></span>Com Vespertilionidae</li>
+          <li><span class="sw" style="background:var(--noc)"></span>Com Noctilionidae</li>
+        </ul>
+        <h3>Tamanho: número de registros</h3>
+        <div class="tamanhos" aria-hidden="true">
+          <span><i style="width:12px;height:12px"></i>1</span>
+          <span><i style="width:22px;height:22px"></i>15</span>
+          <span><i style="width:32px;height:32px"></i>40</span>
+        </div>
+        <h3>Limite municipal</h3>
+        <ul><li><span class="sw linha"></span>Joinville (SIMGeo)</li></ul>
+      </section>
+
+      <section class="aba sobre" id="aba-sobre" role="tabpanel" aria-labelledby="t-sobre" hidden>
+        <p class="aviso">Os pontos mostram onde houve amostragem, não onde as espécies vivem nem quantas existem. As encostas da Serra do Mar, a oeste, quase não foram amostradas.</p>
+        <h3>Os dados</h3>
+        <p><span id="resumo"></span> Registros repetidos entre fontes foram removidos, mantendo sempre o registro do SiBBr.</p>
+        <ul class="fontes" id="fontes"></ul>
+        <h3>O projeto</h3>
+        <p>Projeto do Mestrado Profissional em Tecnologia e Ambiente do Instituto Federal Catarinense (PPGTA/IFC, Campus Araquari). Autor: Mateus Lopes da Silva Tosetto. Orientador: Prof. Sandro Augusto Rhoden.</p>
+        <p>O livro <i>Protocolo metodológico: criação de WebGIS para dados ambientais</i> mostra como fazer este mapa. Está em preparação e terá publicação gratuita, com ISBN.</p>
+        <h3>Referências espaciais</h3>
+        <p>Limite municipal: SIMGeo Joinville. Coordenadas exibidas em SIRGAS 2000 (graus decimais e UTM 22S, EPSG:31982). Versão dos dados: 14/12/2026.</p>
+      </section>
     </div>
   </aside>
-  <div id="mapa" role="region" aria-label="Mapa das localidades com registros de morcegos em Joinville"></div>
-</main>
+
+  <div class="mapa-area">
+    <div id="mapa" role="region" aria-label="Mapa das localidades com registros de morcegos em Joinville"></div>
+    <button class="alternar" id="alternar" aria-controls="painel" aria-expanded="true" title="Mostrar ou ocultar o painel">☰</button>
+    <div class="ferramentas" role="toolbar" aria-label="Ferramentas do mapa">
+      <button id="f-mais" title="Aproximar" aria-label="Aproximar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="f-menos" title="Afastar" aria-label="Afastar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="f-inicio" title="Voltar à extensão inicial" aria-label="Voltar à extensão inicial"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg></button>
+      <button id="f-base" title="Mapa-base" aria-label="Mapa-base" aria-pressed="false" aria-controls="mapas-base"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+      <button id="f-medir" title="Medir distância" aria-label="Medir distância" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+      <button id="f-local" title="Minha localização" aria-label="Minha localização"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    </div>
+    <div class="mapas-base" id="mapas-base" hidden>
+      <label><input type="radio" name="base" value="sat" checked> Imagem de satélite</label>
+      <label><input type="radio" name="base" value="osm"> OpenStreetMap</label>
+      <label><input type="radio" name="base" value="nenhum"> Sem mapa-base</label>
+    </div>
+    <div class="medida" id="medida" hidden aria-live="polite"></div>
+    <div class="status">
+      <span id="coord-gd">Lat/Long: –</span>
+      <span class="coord-utm" id="coord-utm">UTM 22S: –</span>
+      <span id="escala"></span>
+      <span class="credito" id="credito"></span>
+    </div>
+  </div>
+</div>
+
 <script src="lib/leaflet.js"></script>
 <script src="data/limite_joinville.js"></script>
 <script src="data/localidades.js"></script>
 <script src="data/resumo.js"></script>
 <script>
   var css = getComputedStyle(document.documentElement);
-  var cor = function (fams) {
-    if (fams.indexOf('Noctilionidae') >= 0) return css.getPropertyValue('--noc').trim();
-    if (fams.indexOf('Vespertilionidae') >= 0) return css.getPropertyValue('--ves').trim();
-    return css.getPropertyValue('--phy').trim();
-  };
-  var nomesFonte = {
-    'SiBBr': 'SiBBr',
-    'LAO Perini': 'Relatórios de monitoramento de LAO',
-    'TCC': 'TCC (fragmentos urbanos)',
-    'Cachoeira (Dornelles et al. 2017)': 'Dornelles et al. 2017'
-  };
+  var COR = { Phyllostomidae: css.getPropertyValue('--phy').trim(), Vespertilionidae: css.getPropertyValue('--ves').trim(), Noctilionidae: css.getPropertyValue('--noc').trim() };
+  var corDe = function (fams) { return fams.indexOf('Noctilionidae') >= 0 ? COR.Noctilionidae : fams.indexOf('Vespertilionidae') >= 0 ? COR.Vespertilionidae : COR.Phyllostomidae; };
+  var nomesFonte = { 'SiBBr': 'SiBBr', 'LAO Perini': 'Relatórios de monitoramento de LAO', 'TCC': 'TCC (fragmentos urbanos)', 'Cachoeira (Dornelles et al. 2017)': 'Dornelles et al. 2017' };
   var nomeFonte = function (f) { return nomesFonte[f] || f; };
 
-  document.getElementById('stats').innerHTML =
-    '<div><b>' + RESUMO.registros + '</b><span>registros</span></div>' +
-    '<div><b>' + RESUMO.especies + '</b><span>espécies</span></div>' +
-    '<div><b>' + RESUMO.localidades + '</b><span>localidades</span></div>';
-  document.getElementById('fontes').innerHTML = Object.keys(RESUMO.fontes).map(function (f) {
-    return '<li><span>' + nomeFonte(f) + '</span><span>' + RESUMO.fontes[f] + '</span></li>';
-  }).join('');
+  // Painel: abas, abrir/fechar, busca
+  var abas = document.querySelectorAll('.abas button');
+  function abrirAba(id) {
+    abas.forEach(function (b) { var s = b.id === 't-' + id; b.setAttribute('aria-selected', s); document.getElementById(b.getAttribute('aria-controls')).hidden = !s; });
+  }
+  abas.forEach(function (b) { b.addEventListener('click', function () { abrirAba(b.id.slice(2)); }); });
+  var painel = document.getElementById('painel'), alternar = document.getElementById('alternar');
+  function mostrarPainel(sim) { painel.classList.toggle('fechado', !sim); alternar.setAttribute('aria-expanded', sim); setTimeout(function () { map.invalidateSize(); }, 220); }
+  alternar.addEventListener('click', function () { mostrarPainel(painel.classList.contains('fechado')); });
+  document.querySelector('[data-ir="sobre"]').addEventListener('click', function (e) { e.preventDefault(); mostrarPainel(true); abrirAba('sobre'); });
+  if (window.innerWidth <= 760) painel.classList.add('fechado'), alternar.setAttribute('aria-expanded', false);
+  document.getElementById('busca').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    document.querySelectorAll('.camada').forEach(function (c) { c.hidden = q && (c.dataset.nome + ' ' + c.textContent.toLowerCase()).indexOf(q) < 0; });
+  });
 
-  var map = L.map('mapa', { zoomControl: true });
-  var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
-  var sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19, attribution: 'Imagem: Esri, Maxar, Earthstar Geographics e comunidade de usuários do GIS' }).addTo(map);
-  var limite = L.geoJSON(LIMITE, { style: { color: '#ffffff', weight: 2.5, fill: false, opacity: .9 }, interactive: false }).addTo(map);
+  // Resumo
+  document.getElementById('resumo').textContent = RESUMO.registros + ' registros de ' + RESUMO.especies + ' espécies em ' + RESUMO.localidades + ' localidades.';
+  document.getElementById('fontes').innerHTML = Object.keys(RESUMO.fontes).map(function (f) { return '<li><span>' + nomeFonte(f) + '</span><span>' + RESUMO.fontes[f] + '</span></li>'; }).join('');
+  var contaFam = { Phyllostomidae: 0, Vespertilionidae: 0, Noctilionidae: 0 };
+  LOCALIDADES.features.forEach(function (f) { f.properties.especies.forEach(function (e) { contaFam[e.fam] += e.n; }); });
+  document.getElementById('q-phy').textContent = contaFam.Phyllostomidae;
+  document.getElementById('q-ves').textContent = contaFam.Vespertilionidae;
+  document.getElementById('q-noc').textContent = contaFam.Noctilionidae;
+
+  // Mapa
+  var map = L.map('mapa', { zoomControl: false });
+  var bases = {
+    sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagem: Esri, Maxar, Earthstar Geographics e comunidade de usuários do GIS' }),
+    osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© colaboradores do OpenStreetMap' }),
+    nenhum: null
+  };
+  var baseAtual = bases.sat.addTo(map);
+  var credito = document.getElementById('credito');
+  function atualizaCredito() { credito.title = credito.textContent = (baseAtual ? baseAtual.options.attribution + ' | ' : '') + 'Limite: SIMGeo Joinville | Dados: PPGTA/IFC'; }
+  atualizaCredito();
+  document.querySelectorAll('input[name="base"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      if (baseAtual) map.removeLayer(baseAtual);
+      baseAtual = bases[r.value]; if (baseAtual) baseAtual.addTo(map); atualizaCredito();
+    });
+  });
+
+  var limite = L.geoJSON(LIMITE, { style: { color: '#ffffff', weight: 2.5, fill: false, opacity: .95 }, interactive: false }).addTo(map);
 
   function popup(p) {
-    var linhas = p.especies.map(function (e) {
-      return '<tr><td><i>' + e.sp + '</i><br><small>' + e.fam + ', ' + e.guilda + '</small></td><td>' + e.n + '</td></tr>';
-    }).join('');
-    return '<div class="popup"><h3>' + p.nome + '</h3>' +
-      '<div class="meta">' + p.n_registros + (p.n_registros === 1 ? ' registro' : ' registros') + '<br>Fonte: ' + p.fontes.map(nomeFonte).join('; ') + '</div>' +
-      '<table>' + linhas + '</table>' +
-      (p.aviso ? '<div class="aviso">' + p.aviso + '</div>' : '') + '</div>';
+    var linhas = p.especies.map(function (e) { return '<tr><td><i>' + e.sp + '</i><br><small>' + e.fam + ', ' + e.guilda + '</small></td><td>' + e.n + '</td></tr>'; }).join('');
+    return '<div class="pop"><h3>' + p.nome + '</h3><div class="meta">' + p.n_registros + (p.n_registros === 1 ? ' registro' : ' registros') + '<br>Fonte: ' + p.fontes.map(nomeFonte).join('; ') + '</div><table>' + linhas + '</table>' + (p.aviso ? '<div class="alerta">' + p.aviso + '</div>' : '') + '</div>';
   }
-  var raio = function (n) { return 4 + Math.sqrt(n) * 1.8; };
+  var opac = 0.92;
   var pontos = L.geoJSON(LOCALIDADES, {
-    pointToLayer: function (f, ll) {
-      return L.circleMarker(ll, { radius: raio(f.properties.n_registros), color: '#fff', weight: 1.5, fillColor: cor(f.properties.familias), fillOpacity: .92 });
-    },
-    onEachFeature: function (f, layer) { layer.bindPopup(popup(f.properties), { maxWidth: 300 }); layer.bindTooltip(f.properties.nome); }
+    pointToLayer: function (f, ll) { return L.circleMarker(ll, { radius: 4 + Math.sqrt(f.properties.n_registros) * 1.8, color: '#fff', weight: 1.5, fillColor: corDe(f.properties.familias), fillOpacity: opac }); },
+    onEachFeature: function (f, l) { l.bindPopup(popup(f.properties), { maxWidth: 300 }); l.bindTooltip(f.properties.nome); }
   }).addTo(map);
+  var inicial = limite.getBounds();
+  map.fitBounds(inicial, { padding: [16, 16] });
 
-  L.control.layers({ 'Imagem de satélite': sat, 'OpenStreetMap': osm },
-                   { 'Localidades com registros': pontos, 'Limite municipal': limite }, { collapsed: true }).addTo(map);
-  L.control.scale({ imperial: false }).addTo(map);
-  map.fitBounds(limite.getBounds(), { padding: [12, 12] });
-
+  // Filtros: famílias, espécie e opacidade
+  var sel = document.getElementById('filtro'), res = document.getElementById('resultado');
   var especies = {};
   LOCALIDADES.features.forEach(function (f) { f.properties.especies.forEach(function (e) { especies[e.sp] = 1; }); });
-  var sel = document.getElementById('filtro'), res = document.getElementById('resultado');
   Object.keys(especies).sort().forEach(function (s) { var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
-  sel.addEventListener('change', function () {
+  function aplicar() {
+    var fams = [];
+    if (document.getElementById('c-phy').checked) fams.push('Phyllostomidae');
+    if (document.getElementById('c-ves').checked) fams.push('Vespertilionidae');
+    if (document.getElementById('c-noc').checked) fams.push('Noctilionidae');
     var alvo = sel.value, n = 0, reg = 0;
     pontos.eachLayer(function (l) {
-      var e = l.feature.properties.especies.filter(function (x) { return x.sp === alvo; })[0];
-      var tem = !alvo || !!e;
-      if (e) { n++; reg += e.n; }
-      l.setStyle({ opacity: tem ? 1 : 0, fillOpacity: tem ? .92 : 0 });
-      if (!tem) l.closePopup();
-      if (l.getElement && l.getElement()) l.getElement().style.pointerEvents = tem ? 'auto' : 'none';
+      var esp = l.feature.properties.especies.filter(function (e) { return fams.indexOf(e.fam) >= 0 && (!alvo || e.sp === alvo); });
+      var ve = esp.length > 0;
+      if (ve && alvo) { n++; reg += esp[0].n; }
+      l.setStyle({ opacity: ve ? 1 : 0, fillOpacity: ve ? opac : 0 });
+      if (!ve) l.closePopup();
+      if (l.getElement && l.getElement()) l.getElement().style.pointerEvents = ve ? 'auto' : 'none';
     });
-    res.textContent = alvo ? (reg + (reg === 1 ? ' registro em ' : ' registros em ') + n + (n === 1 ? ' localidade.' : ' localidades.')) : '';
+    res.textContent = alvo ? (n ? reg + (reg === 1 ? ' registro em ' : ' registros em ') + n + (n === 1 ? ' localidade.' : ' localidades.') : 'Nenhuma localidade com as famílias selecionadas.') : '';
+  }
+  ['c-phy', 'c-ves', 'c-noc'].forEach(function (id) { document.getElementById(id).addEventListener('change', aplicar); });
+  sel.addEventListener('change', aplicar);
+  document.getElementById('op-pontos').addEventListener('input', function () { opac = this.value / 100; aplicar(); });
+  document.getElementById('c-lim').addEventListener('change', function () { this.checked ? limite.addTo(map) : map.removeLayer(limite); });
+
+  // Ferramentas
+  document.getElementById('f-mais').onclick = function () { map.zoomIn(); };
+  document.getElementById('f-menos').onclick = function () { map.zoomOut(); };
+  document.getElementById('f-inicio').onclick = function () { map.fitBounds(inicial, { padding: [16, 16] }); };
+  var bBase = document.getElementById('f-base'), caixaBase = document.getElementById('mapas-base');
+  bBase.onclick = function () { caixaBase.hidden = !caixaBase.hidden; bBase.setAttribute('aria-pressed', !caixaBase.hidden); };
+  document.getElementById('f-local').onclick = function () { map.locate({ setView: true, maxZoom: 15 }); };
+  var minhaPos;
+  map.on('locationfound', function (e) { if (minhaPos) map.removeLayer(minhaPos); minhaPos = L.circleMarker(e.latlng, { radius: 7, color: '#fff', weight: 2, fillColor: '#d33', fillOpacity: 1 }).addTo(map); });
+  map.on('locationerror', function () { alert('Não foi possível obter a sua localização. Confira a permissão do navegador.'); });
+
+  // Medição de distância
+  var bMedir = document.getElementById('f-medir'), caixaMed = document.getElementById('medida');
+  var medindo = false, ptsMed = [], linhaMed = null;
+  function fmt(m) { return m >= 1000 ? (m / 1000).toFixed(2).replace('.', ',') + ' km' : Math.round(m) + ' m'; }
+  function encerrarMedida() { medindo = false; bMedir.setAttribute('aria-pressed', false); map.getContainer().style.cursor = ''; map.doubleClickZoom.enable(); }
+  bMedir.onclick = function () {
+    if (medindo) { encerrarMedida(); return; }
+    medindo = true; ptsMed = []; if (linhaMed) map.removeLayer(linhaMed); linhaMed = null;
+    bMedir.setAttribute('aria-pressed', true); map.getContainer().style.cursor = 'crosshair'; map.doubleClickZoom.disable();
+    caixaMed.hidden = false; caixaMed.textContent = 'Clique no mapa para medir. Clique duas vezes para terminar.';
+  };
+  map.on('click', function (e) {
+    if (!medindo) return;
+    ptsMed.push(e.latlng);
+    if (!linhaMed) linhaMed = L.polyline(ptsMed, { color: '#ffd400', weight: 3, dashArray: '6 5' }).addTo(map); else linhaMed.setLatLngs(ptsMed);
+    var d = 0; for (var i = 1; i < ptsMed.length; i++) d += map.distance(ptsMed[i - 1], ptsMed[i]);
+    caixaMed.textContent = 'Distância: ' + fmt(d);
   });
+  map.on('dblclick', function () { if (medindo) encerrarMedida(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (medindo) encerrarMedida(); caixaMed.hidden = true; if (linhaMed) { map.removeLayer(linhaMed); linhaMed = null; } } });
+
+  // Barra de status: coordenadas e escala
+  function utm22s(lat, lon) {
+    var a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), lon0 = -51 * Math.PI / 180;
+    var phi = lat * Math.PI / 180, lam = lon * Math.PI / 180;
+    var N = a / Math.sqrt(1 - e2 * Math.sin(phi) * Math.sin(phi)), T = Math.tan(phi) * Math.tan(phi), C = ep2 * Math.cos(phi) * Math.cos(phi), A = Math.cos(phi) * (lam - lon0);
+    var M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * phi - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * phi) + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * phi) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * phi));
+    var E = k0 * N * (A + (1 - T + C) * Math.pow(A, 3) / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5) / 120) + 500000;
+    var Nn = k0 * (M + N * Math.tan(phi) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6) / 720)) + 10000000;
+    return [E, Nn];
+  }
+  var gd = document.getElementById('coord-gd'), utm = document.getElementById('coord-utm'), esc = document.getElementById('escala');
+  map.on('mousemove', function (e) {
+    gd.textContent = 'Lat/Long: ' + e.latlng.lat.toFixed(5).replace('.', ',') + '; ' + e.latlng.lng.toFixed(5).replace('.', ',');
+    var u = utm22s(e.latlng.lat, e.latlng.lng);
+    utm.textContent = 'UTM 22S: E ' + Math.round(u[0]).toLocaleString('pt-BR') + '; N ' + Math.round(u[1]).toLocaleString('pt-BR');
+  });
+  function atualizaEscala() {
+    var c = map.getCenter(), mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, map.getZoom() + 8);
+    esc.textContent = 'Escala aprox. 1:' + Math.round(mpp / 0.000264583).toLocaleString('pt-BR');
+  }
+  map.on('zoomend moveend', atualizaEscala); atualizaEscala();
 </script>
 </body>
 </html>
