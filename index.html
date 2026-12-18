@@ -4,162 +4,216 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GeoBivida | SIG & Biodiversidade</title>
-<meta name="description" content="A GeoBivida conecta inventários de fauna e flora, o acompanhamento de condicionantes ambientais e o geoprocessamento em mapas interativos para a web.">
+<meta name="description" content="Levantamentos de fauna e flora, licenciamento ambiental e mapas interativos para a web.">
 <link rel="icon" type="image/png" href="assets/logo-geobivida-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <style>
-  :root { --escuro:#0b4f24; --verde:#2f8a1a; --claro:#47a819; --texto:#1b2a20; --cinza:#56645b; --fundo:#f4f7f3; --linha:#dfe7dd; }
+  :root {
+    --mata:#0b4f24; --broto:#47a819; --estuario:#2f5d6b; --papel:#f5f7f2; --tinta:#16221b; --cinza:#5a6a60; --linha:#d7e0d4;
+    --sans:"Source Sans 3", system-ui, sans-serif; --serif:"Source Serif 4", Georgia, serif;
+  }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--texto); line-height:1.55; background:#fff; }
-  a { color:var(--escuro); }
-  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
-  header { position:sticky; top:0; z-index:10; background:rgba(255,255,255,.96); border-bottom:1px solid var(--linha); }
-  header .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; height:68px; }
-  .marca { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--texto); }
-  .marca img { width:42px; height:42px; }
-  .marca b { display:block; font-size:1.15rem; color:var(--escuro); letter-spacing:.2px; }
-  .marca span { display:block; font-size:.78rem; color:var(--cinza); }
-  nav a { margin-left:20px; text-decoration:none; color:var(--texto); font-size:.93rem; }
-  nav a:hover { color:var(--verde); }
-  .hero { background:linear-gradient(160deg, var(--escuro) 0%, #145c2b 60%, #2b7a1f 100%); color:#fff; padding:84px 0 76px; }
-  .hero h1 { font-size:clamp(1.9rem, 4vw, 2.8rem); line-height:1.15; margin:0 0 16px; max-width:760px; }
-  .hero p { font-size:1.1rem; max-width:680px; opacity:.93; margin:0 0 28px; }
-  .botoes { display:flex; flex-wrap:wrap; gap:12px; }
-  .btn { display:inline-block; padding:12px 20px; border-radius:6px; text-decoration:none; font-weight:600; }
-  .btn.primario { background:#fff; color:var(--escuro); }
-  .btn.secundario { border:1.5px solid rgba(255,255,255,.8); color:#fff; }
-  section { padding:64px 0; }
-  section.alt { background:var(--fundo); }
-  h2 { font-size:1.65rem; margin:0 0 8px; color:var(--escuro); }
-  .lead { color:var(--cinza); margin:0 0 32px; max-width:700px; }
-  .grade { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:18px; }
-  .cartao { background:#fff; border:1px solid var(--linha); border-radius:8px; padding:22px; }
-  .cartao h3 { margin:0 0 8px; font-size:1.05rem; color:var(--escuro); }
-  .cartao p { margin:0; color:var(--cinza); font-size:.95rem; }
-  .passos { counter-reset:p; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:18px; }
-  .passo { position:relative; padding:22px 22px 22px 22px; background:#fff; border:1px solid var(--linha); border-top:4px solid var(--claro); border-radius:8px; }
-  .passo::before { counter-increment:p; content:"0" counter(p); display:block; font-weight:700; color:var(--claro); font-size:1.3rem; margin-bottom:4px; }
-  .passo h3 { margin:0 0 6px; font-size:1rem; color:var(--escuro); }
-  .passo p { margin:0; color:var(--cinza); font-size:.93rem; }
-  .projeto { display:grid; grid-template-columns:1.2fr 1fr; gap:28px; align-items:center; background:#fff; border:1px solid var(--linha); border-radius:10px; padding:28px; }
-  .projeto .tag { display:inline-block; font-size:.78rem; font-weight:600; color:var(--escuro); background:#e3f1dc; padding:3px 10px; border-radius:20px; margin-bottom:10px; }
-  .projeto h3 { margin:0 0 10px; font-size:1.3rem; color:var(--escuro); }
-  .projeto p { margin:0 0 12px; color:var(--cinza); }
-  .numeros { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .numeros div { background:var(--fundo); border-radius:8px; padding:16px 8px; text-align:center; }
-  .numeros b { display:block; font-size:1.7rem; color:var(--escuro); }
-  .numeros span { font-size:.82rem; color:var(--cinza); }
-  .nota { font-size:.82rem; color:var(--cinza); margin-top:8px; }
-  .contato { text-align:center; }
-  .contato .btn { background:var(--escuro); color:#fff; }
-  footer { border-top:1px solid var(--linha); padding:22px 0; font-size:.85rem; color:var(--cinza); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  body { margin:0; background:#fff; color:var(--tinta); font:17px/1.6 var(--serif); }
+  a { color:var(--mata); }
+  :focus-visible { outline:3px solid var(--broto); outline-offset:2px; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 24px; }
+  h1, h2, h3, .marca, nav, .btn, .rotulo, .num { font-family:var(--sans); }
+
+  /* Cabeçalho */
+  header { border-bottom:1px solid var(--linha); background:#fff; }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; height:72px; }
+  .marca { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--tinta); }
+  .marca img { width:40px; height:40px; }
+  .marca strong { display:block; font-size:1.2rem; font-weight:700; color:var(--mata); line-height:1.1; }
+  .marca small { display:block; font-size:.82rem; color:var(--cinza); }
+  nav a { margin-left:28px; font-size:.98rem; font-weight:600; color:var(--tinta); text-decoration:none; }
+  nav a:hover { color:var(--mata); text-decoration:underline; text-underline-offset:4px; }
+
+  /* Abertura: o território como imagem principal */
+  .abertura { background:var(--papel); border-bottom:1px solid var(--linha); }
+  .abertura .wrap { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center; padding-top:64px; padding-bottom:56px; }
+  .abertura h1 { font-size:clamp(2.2rem, 4.6vw, 3.6rem); line-height:1.05; font-weight:700; letter-spacing:-.015em; color:var(--mata); margin:0 0 20px; }
+  .abertura p.lead { font-size:1.15rem; max-width:34em; margin:0 0 30px; }
+  .btn { display:inline-block; padding:13px 22px; font-weight:600; font-size:1rem; text-decoration:none; border-radius:3px; }
+  .btn.cheio { background:var(--mata); color:#fff; }
+  .btn.cheio:hover { background:#093f1d; }
+  .btn.linha { color:var(--mata); border:2px solid var(--mata); padding:11px 20px; margin-left:10px; }
+  figure.territorio { margin:0; }
+  figure.territorio svg { width:100%; height:auto; display:block; }
+  figure.territorio figcaption { font-size:.88rem; color:var(--cinza); margin-top:10px; max-width:36em; }
+  .curva { fill:none; stroke:var(--broto); stroke-width:1; opacity:.55; }
+  .limite { fill:#fff; stroke:var(--mata); stroke-width:2.2; }
+  .ponto { fill:var(--estuario); stroke:#fff; stroke-width:1.5; }
+
+  /* Seções */
+  section { padding:80px 0; }
+  h2 { font-size:clamp(1.7rem, 3vw, 2.3rem); line-height:1.15; font-weight:700; color:var(--mata); margin:0 0 12px; }
+  .intro { max-width:38em; color:var(--cinza); margin:0 0 40px; }
+
+  /* Serviços: lista editorial, não cartões */
+  .servicos { border-top:2px solid var(--mata); }
+  .servico { display:grid; grid-template-columns:minmax(220px, 1fr) 2fr; gap:32px; padding:26px 0; border-bottom:1px solid var(--linha); }
+  .servico h3 { font-size:1.3rem; font-weight:700; margin:0; color:var(--tinta); }
+  .servico p { margin:0; max-width:38em; }
+
+  /* Fluxo de trabalho: sequência real, então numerada */
+  .fluxo { background:var(--papel); }
+  .etapas { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, 1fr); counter-reset:etapa; position:relative; }
+  .etapas::before { content:""; position:absolute; left:23px; right:calc(25% - 23px); top:22px; height:2px; background:var(--broto); }
+  .etapas li { counter-increment:etapa; position:relative; padding-right:24px; }
+  .etapas li::before { content:counter(etapa); display:flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:50%; background:var(--mata); color:#fff; font:700 1.15rem var(--sans); margin-bottom:16px; position:relative; }
+  .etapas h3 { font-size:1.15rem; margin:0 0 6px; color:var(--tinta); }
+  .etapas p { margin:0; font-size:.97rem; color:var(--cinza); }
+
+  /* Pesquisa: faixa escura */
+  .pesquisa { background:var(--mata); color:#e8f1e4; }
+  .pesquisa h2 { color:#fff; }
+  .pesquisa .wrap { display:grid; grid-template-columns:3fr 2fr; gap:56px; align-items:start; }
+  .pesquisa p { max-width:36em; }
+  .pesquisa a.btn { background:#fff; color:var(--mata); margin-top:8px; }
+  .dados { display:grid; grid-template-columns:repeat(3, 1fr); border-top:1px solid rgba(255,255,255,.35); }
+  .dados div { padding:18px 0 4px; }
+  .dados .num { display:block; font-size:2.6rem; font-weight:700; color:#fff; line-height:1; }
+  .dados span:last-child { font-family:var(--sans); font-size:.95rem; color:#cfe3c8; }
+  .pesquisa .nota { font-size:.9rem; color:#cfe3c8; margin-top:14px; }
+
+  /* Contato */
+  .contato .email { font:700 clamp(1.5rem, 3.4vw, 2.4rem) var(--sans); color:var(--mata); text-decoration:none; border-bottom:3px solid var(--broto); }
+  footer { border-top:1px solid var(--linha); padding:26px 0; font:.9rem var(--sans); color:var(--cinza); }
   footer .wrap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
-  @media (max-width: 760px) {
+
+  @media (max-width: 860px) {
     nav { display:none; }
-    .projeto { grid-template-columns:1fr; }
-    .hero { padding:56px 0; }
+    .abertura .wrap, .pesquisa .wrap { grid-template-columns:1fr; gap:32px; }
+    .abertura .wrap { padding-top:40px; }
+    .servico { grid-template-columns:1fr; gap:6px; }
+    .etapas { grid-template-columns:1fr; gap:26px; }
+    .etapas::before { left:22px; right:auto; top:22px; bottom:22px; width:2px; height:auto; }
+    .etapas li { display:grid; grid-template-columns:46px 1fr; column-gap:18px; padding:0; }
+    .etapas li::before { grid-row:span 2; margin:0; }
+    .btn.linha { margin:12px 0 0; }
+    section { padding:56px 0; }
   }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <a class="marca" href="#inicio">
-      <img src="assets/logo-geobivida-256.png" alt="Símbolo da GeoBivida">
-      <div><b>GeoBivida</b><span>SIG & Biodiversidade</span></div>
+    <a class="marca" href="./">
+      <img src="assets/logo-geobivida-256.png" alt="">
+      <span><strong>GeoBivida</strong><small>SIG & Biodiversidade</small></span>
     </a>
     <nav aria-label="Navegação principal">
       <a href="#servicos">Serviços</a>
-      <a href="#metodo">Como trabalhamos</a>
+      <a href="#fluxo">Como trabalhamos</a>
       <a href="#pesquisa">Pesquisa</a>
       <a href="#contato">Contato</a>
     </nav>
   </div>
 </header>
 
-<main id="inicio">
-  <div class="hero">
+<main>
+  <div class="abertura">
     <div class="wrap">
-      <h1>Dados de biodiversidade organizados, mapeados e publicados</h1>
-      <p>A GeoBivida conecta inventários de fauna e flora, o acompanhamento de condicionantes ambientais e o geoprocessamento em mapas interativos para a web.</p>
-      <div class="botoes">
-        <a class="btn primario" href="#contato">Fale conosco</a>
-        <a class="btn secundario" href="morcegos/">Veja um exemplo de WebGIS</a>
+      <div>
+        <h1>Do levantamento de campo ao mapa publicado</h1>
+        <p class="lead">Fazemos levantamentos de fauna e flora, acompanhamos condicionantes do licenciamento e organizamos os dados em mapas interativos que qualquer pessoa abre no navegador.</p>
+        <a class="btn cheio" href="#contato">Fale conosco</a><a class="btn linha" href="morcegos/">Ver um mapa publicado</a>
       </div>
+      <figure class="territorio">
+        <svg viewBox="-10 -10 540 480.1" role="img" aria-labelledby="mapa-tit">
+          <title id="mapa-tit">Contorno do município de Joinville com as 18 localidades que têm registros de morcegos</title>
+          <path class="limite" d="M184.6,226.6 L177.1,227.4 L175.6,234.2 L168.2,240.1 L167.5,243.1 L169.4,243.2 L171.0,247.4 L164.2,248.8 L157.1,246.4 L157.0,254.1 L150.9,260.3 L153.1,264.6 L151.8,268.1 L142.2,268.6 L138.2,263.8 L129.3,265.9 L129.8,269.6 L127.0,272.1 L127.2,275.1 L125.4,274.7 L126.1,281.0 L128.7,284.9 L123.2,291.9 L125.5,296.4 L118.6,300.6 L115.0,308.0 L113.7,304.2 L102.7,292.8 L103.9,285.8 L107.1,281.8 L106.0,277.8 L108.1,267.4 L106.7,266.0 L98.8,265.1 L98.3,270.3 L94.8,273.7 L90.9,276.1 L85.3,275.3 L79.3,283.2 L71.5,282.8 L66.9,291.9 L66.4,289.1 L61.5,290.5 L63.7,286.9 L61.1,282.4 L63.2,274.9 L56.6,275.8 L50.1,272.4 L51.5,268.9 L48.9,267.4 L50.6,265.5 L47.5,259.3 L50.1,256.1 L46.4,251.4 L42.4,251.2 L43.3,243.5 L41.0,236.9 L37.9,236.4 L36.1,233.0 L33.7,234.1 L34.8,230.4 L32.5,227.5 L30.1,229.5 L28.6,228.2 L31.1,223.4 L28.5,219.3 L32.3,214.4 L30.8,212.6 L31.7,209.2 L36.7,204.0 L36.5,201.9 L33.4,201.7 L36.6,195.5 L37.0,189.4 L34.0,188.8 L36.1,171.4 L23.8,173.4 L23.1,170.9 L18.2,169.4 L7.7,174.8 L0.0,173.6 L4.3,168.8 L1.8,165.7 L5.1,157.2 L13.5,149.2 L21.8,151.0 L22.7,155.8 L26.4,156.6 L27.8,159.8 L31.7,157.9 L37.4,147.4 L36.2,136.5 L37.9,135.1 L34.0,131.1 L37.1,120.9 L35.3,111.7 L31.4,109.5 L23.1,112.3 L23.1,104.6 L28.3,100.0 L22.6,91.2 L13.3,89.3 L16.6,86.0 L16.0,83.0 L21.5,78.2 L27.0,79.0 L30.9,73.9 L34.4,74.0 L34.0,72.0 L37.6,68.2 L44.7,70.4 L47.7,68.6 L46.2,64.1 L48.7,62.1 L47.9,52.2 L50.6,45.4 L59.5,42.0 L59.4,45.0 L68.2,50.3 L73.3,49.6 L70.2,40.8 L75.8,39.7 L75.6,35.4 L80.5,29.8 L85.4,29.1 L88.2,33.0 L96.8,28.9 L101.6,23.2 L106.7,22.2 L106.6,20.1 L112.1,19.3 L114.0,15.7 L125.9,17.1 L132.1,9.7 L141.8,5.2 L143.3,0.0 L153.0,0.0 L158.7,3.0 L161.4,1.4 L167.6,5.2 L174.4,25.0 L170.8,30.1 L171.1,33.8 L174.4,35.2 L169.9,39.4 L173.0,45.4 L178.1,48.2 L248.5,61.6 L410.0,62.7 L410.6,60.7 L416.0,58.9 L418.1,65.9 L422.0,69.5 L447.8,73.3 L461.3,105.5 L486.3,150.0 L487.4,160.0 L480.1,165.2 L478.5,174.6 L485.8,198.3 L497.2,215.5 L502.0,230.7 L503.3,261.5 L484.3,270.2 L483.2,274.8 L490.0,280.4 L498.9,294.4 L512.3,309.5 L519.4,323.4 L520.0,329.3 L511.6,336.7 L509.9,339.4 L511.5,342.9 L505.4,348.2 L501.4,344.9 L496.4,347.2 L495.3,350.5 L492.3,349.4 L488.3,351.5 L487.5,348.8 L483.4,351.8 L483.9,348.1 L480.4,349.2 L481.2,344.8 L478.4,346.9 L478.1,343.7 L476.4,344.2 L474.2,340.3 L471.1,341.2 L470.0,346.1 L460.6,345.2 L456.5,351.3 L449.7,355.2 L432.6,360.2 L427.9,368.3 L430.3,373.1 L427.4,375.3 L426.3,388.1 L419.4,392.6 L412.4,392.6 L408.3,396.8 L410.2,398.3 L408.5,413.5 L415.5,413.5 L421.4,417.4 L428.7,414.9 L431.5,416.6 L431.1,420.3 L427.5,427.0 L412.7,440.0 L409.7,445.1 L410.8,449.2 L409.2,452.2 L406.1,453.1 L407.1,457.0 L404.0,460.1 L400.3,454.6 L394.3,453.8 L388.6,437.7 L376.4,424.7 L376.5,417.4 L373.8,410.5 L354.3,385.8 L351.9,372.8 L320.3,363.8 L306.9,367.5 L301.6,371.2 L304.0,385.4 L300.1,400.7 L299.8,415.0 L292.9,421.0 L268.1,409.2 L268.0,403.4 L256.8,398.8 L254.4,393.8 L247.7,392.5 L245.0,388.9 L237.0,388.4 L228.2,381.5 L214.6,381.8 L210.6,375.8 L214.1,355.0 L200.6,345.8 L198.4,336.5 L196.0,334.0 L205.7,305.0 L212.1,301.0 L216.0,294.9 L220.5,293.8 L223.2,287.5 L213.4,283.6 L199.6,286.4 L189.7,281.5 L188.1,286.2 L180.9,289.7 L178.0,283.1 L170.0,280.7 L159.3,285.5 L155.9,290.8 L150.3,287.6 L154.8,274.8 L162.5,268.0 L160.9,260.2 L164.8,257.7 L165.6,253.6 L172.7,252.1 L175.1,246.7 L181.6,246.5 L188.4,240.3 L185.3,235.3 L184.6,226.6 Z"/>
+          <path class="curva" d="M47.4,161.1 L52.6,148.9 L52.3,119.5 L49.5,105.9 L39.1,88.5 L57.9,79.9 L62.0,73.9 L63.7,64.9 L76.9,64.5 L83.5,61.0 L88.5,48.2 L103.3,42.7 L120.9,31.9 L132.9,30.7 L141.6,22.2 L151.9,16.7 L155.8,18.0 L157.4,22.7 L154.6,39.0 L156.3,46.4 L162.0,56.0 L173.6,62.9 L247.1,76.9 L408.6,77.9 L416.8,83.8 L437.0,87.2 L448.0,113.0 L470.6,153.2 L465.4,161.1 L463.5,177.8 L471.7,204.1 L483.3,222.2 L486.8,233.4 L487.6,251.8 L472.0,261.1 L468.5,279.0 L502.7,324.2 L497.7,330.1 L490.8,333.0 L479.9,326.1 L469.7,325.7 L453.4,331.8 L443.7,341.0 L422.1,349.1 L413.4,363.4 L411.9,377.4 L402.6,380.9 L393.6,392.5 L393.5,416.3 L396.6,423.1 L403.4,427.8 L401.6,429.6 L391.8,418.7 L386.6,402.2 L368.6,379.4 L362.7,362.0 L324.5,349.1 L301.2,353.4 L289.8,361.5 L286.4,369.4 L288.4,384.8 L284.8,400.3 L277.7,391.6 L268.0,386.9 L262.5,380.8 L227.7,366.2 L228.2,349.0 L214.1,336.5 L212.9,331.6 L218.5,315.0 L232.0,303.8 L237.7,292.3 L238.2,284.7 L235.0,277.9 L216.3,268.6 L201.7,270.4 L192.3,266.4 L177.8,267.1 L191.9,257.8 L202.9,245.3 L203.2,236.3 L195.5,215.9 L186.1,211.4 L171.2,213.3 L155.8,231.2 L145.5,236.5 L140.9,248.7 L124.3,251.5 L118.0,255.7 L109.9,251.1 L94.5,250.4 L88.0,254.3 L84.4,260.1 L74.5,264.6 L65.0,259.7 L63.7,249.2 L58.5,242.1 L54.1,229.1 L46.4,220.4 L51.7,206.8 L52.3,189.0 L50.2,181.7 L51.2,168.9 L47.4,161.1 Z"/>
+          <path class="curva" d="M64.2,217.2 L67.2,206.7 L64.8,160.9 L68.4,135.4 L67.1,115.1 L61.5,95.9 L70.2,89.2 L76.0,80.1 L91.3,74.3 L102.0,60.2 L123.8,47.5 L139.7,44.3 L149.1,64.4 L166.1,76.4 L242.8,91.7 L402.8,93.2 L411.6,98.2 L426.3,101.0 L452.5,152.2 L448.4,169.5 L448.6,180.9 L457.6,210.0 L469.3,228.8 L471.9,242.2 L463.8,247.5 L456.5,257.4 L453.1,280.1 L457.6,291.5 L472.5,309.8 L448.8,317.0 L435.8,327.4 L413.7,336.1 L401.4,353.0 L397.5,366.0 L385.7,376.3 L379.0,358.6 L368.7,347.2 L323.1,333.3 L312.0,334.4 L289.7,342.3 L276.3,354.1 L271.2,368.3 L244.7,355.8 L241.0,340.5 L230.0,328.8 L248.4,306.1 L253.1,294.1 L253.3,281.9 L248.7,270.6 L242.6,263.9 L216.1,253.1 L218.7,244.4 L218.0,232.4 L211.8,212.6 L201.7,201.3 L187.5,196.2 L168.1,198.2 L155.7,205.6 L148.5,216.8 L135.9,224.4 L129.0,234.6 L117.9,237.6 L93.2,235.0 L77.7,243.0 L64.2,217.2 Z"/>
+          <path class="curva" d="M81.2,215.0 L82.8,188.2 L80.9,161.8 L83.7,135.6 L79.9,101.1 L86.0,93.6 L103.8,83.8 L113.4,71.7 L127.9,62.8 L130.3,62.7 L143.3,80.4 L160.2,90.4 L240.0,106.7 L397.9,108.4 L415.5,114.9 L435.8,153.6 L432.8,171.2 L433.6,184.0 L443.5,215.9 L455.1,234.9 L442.7,250.9 L437.7,268.8 L439.0,287.2 L446.2,301.8 L427.1,314.0 L404.3,324.1 L388.4,345.0 L380.9,337.2 L368.9,330.2 L320.4,317.9 L285.4,327.1 L272.3,335.9 L262.8,346.8 L258.9,345.3 L251.0,327.9 L260.3,316.4 L266.8,301.8 L269.0,288.2 L267.2,274.6 L255.6,255.1 L234.2,242.5 L227.2,209.7 L220.4,197.9 L210.3,188.7 L189.0,181.0 L167.9,182.5 L148.3,191.8 L118.8,221.3 L99.6,219.3 L84.2,221.7 L81.2,215.0 Z"/>
+          <path class="curva" d="M97.8,204.1 L96.5,162.5 L99.0,135.7 L96.5,106.1 L114.0,95.2 L124.9,83.1 L138.2,95.6 L160.3,106.7 L237.1,121.7 L393.9,123.7 L404.5,127.9 L419.6,156.1 L417.5,170.1 L418.7,187.2 L429.4,221.7 L435.6,233.2 L426.5,250.2 L422.6,266.9 L422.2,279.2 L425.6,295.2 L419.1,300.4 L399.7,308.7 L385.3,321.6 L368.6,314.0 L326.0,302.9 L309.2,303.7 L278.6,313.4 L284.3,288.5 L281.9,270.4 L277.3,259.0 L266.4,244.3 L249.0,232.2 L241.4,204.1 L232.3,188.3 L218.8,176.0 L202.4,168.2 L184.3,165.5 L159.2,169.0 L138.7,179.9 L112.1,205.1 L97.8,204.1 Z"/>
+          <path class="curva" d="M113.1,184.1 L113.2,114.7 L125.6,105.2 L155.9,121.3 L241.1,137.7 L390.3,138.9 L393.4,140.2 L403.7,158.9 L403.7,190.3 L417.7,232.8 L407.4,264.9 L407.9,288.0 L382.3,302.8 L334.3,288.7 L313.4,287.7 L299.5,290.3 L298.3,273.5 L290.8,251.9 L277.2,233.5 L262.6,222.2 L255.6,198.5 L248.6,184.9 L233.5,167.9 L214.0,156.1 L191.9,150.6 L161.9,152.6 L135.0,163.7 L113.1,184.1 Z"/>
+          <circle class="ponto" cx="361.3" cy="203.4" r="15.0"/>
+          <circle class="ponto" cx="403.6" cy="363.2" r="13.6"/>
+          <circle class="ponto" cx="354.2" cy="197.2" r="13.5"/>
+          <circle class="ponto" cx="400.1" cy="232.9" r="12.6"/>
+          <circle class="ponto" cx="430.7" cy="362.4" r="11.2"/>
+          <circle class="ponto" cx="348.1" cy="193.5" r="11.1"/>
+          <circle class="ponto" cx="351.3" cy="196.1" r="11.1"/>
+          <circle class="ponto" cx="424.5" cy="344.1" r="10.0"/>
+          <circle class="ponto" cx="412.9" cy="286.6" r="8.9"/>
+          <circle class="ponto" cx="401.2" cy="276.2" r="8.7"/>
+          <circle class="ponto" cx="396.3" cy="361.0" r="8.5"/>
+          <circle class="ponto" cx="405.8" cy="250.8" r="8.3"/>
+          <circle class="ponto" cx="412.9" cy="299.9" r="8.1"/>
+          <circle class="ponto" cx="406.1" cy="251.8" r="7.9"/>
+          <circle class="ponto" cx="364.1" cy="292.7" r="6.3"/>
+          <circle class="ponto" cx="401.8" cy="271.3" r="6.3"/>
+          <circle class="ponto" cx="418.9" cy="257.9" r="5.3"/>
+          <circle class="ponto" cx="333.0" cy="234.1" r="5.3"/>
+        </svg>
+        <figcaption>Joinville, SC: as 18 localidades com registros de morcegos reunidos no nosso projeto de pesquisa. As linhas internas são apenas desenho.</figcaption>
+      </figure>
     </div>
   </div>
 
   <section id="servicos">
     <div class="wrap">
       <h2>Serviços</h2>
-      <p class="lead">Trabalho de campo e geoprocessamento integrados, do levantamento à entrega dos dados.</p>
-      <div class="grade">
-        <div class="cartao">
-          <h3>WebGIS e mapas interativos</h3>
-          <p>Mapas na web para compartilhar dados ambientais entre equipes e com órgãos ambientais, sem exigir programas de SIG instalados.</p>
-        </div>
-        <div class="cartao">
-          <h3>Levantamentos de fauna e flora</h3>
-          <p>Inventários biológicos com identificação em campo e relatórios técnicos.</p>
-        </div>
-        <div class="cartao">
-          <h3>Licenciamento e condicionantes</h3>
-          <p>Acompanhamento das exigências do licenciamento ambiental, com relatórios e mapas das áreas e dos pontos monitorados.</p>
-        </div>
+      <p class="intro">Campo e geoprocessamento feitos pela mesma equipe, para que os dados cheguem ao mapa sem se perder no caminho.</p>
+      <div class="servicos">
+        <div class="servico"><h3>Levantamentos de fauna e flora</h3><p>Inventários biológicos com identificação em campo, coordenadas registradas em cada ponto e relatórios técnicos.</p></div>
+        <div class="servico"><h3>Licenciamento e condicionantes</h3><p>Acompanhamento das exigências do licenciamento ambiental, com relatórios e mapas das áreas e dos pontos monitorados.</p></div>
+        <div class="servico"><h3>WebGIS e mapas interativos</h3><p>Mapas na web para compartilhar dados ambientais com a equipe, com o cliente e com o órgão ambiental, sem precisar de programas de SIG instalados.</p></div>
       </div>
     </div>
   </section>
 
-  <section id="metodo" class="alt">
+  <section id="fluxo" class="fluxo">
     <div class="wrap">
       <h2>Como trabalhamos</h2>
-      <p class="lead">Um fluxo único, do dado de campo ao mapa publicado, com ferramentas livres e formatos abertos.</p>
-      <div class="passos">
-        <div class="passo"><h3>Campo</h3><p>Coleta dos dados bióticos com coordenadas e atributos padronizados.</p></div>
-        <div class="passo"><h3>QGIS</h3><p>Organização e conferência dos dados em SIRGAS 2000 / UTM 22S (EPSG:31982), cálculo de áreas e preparação dos mapas.</p></div>
-        <div class="passo"><h3>Publicação</h3><p>Exportação dos dados em GeoJSON, versionamento no GitHub e publicação na web.</p></div>
-        <div class="passo"><h3>Entrega</h3><p>Mapa interativo, relatórios e dados para os órgãos ambientais e para o cliente.</p></div>
-      </div>
+      <p class="intro">O mesmo fluxo em todos os projetos, com ferramentas livres e formatos abertos.</p>
+      <ol class="etapas">
+        <li><h3>Campo</h3><p>Coleta dos dados biológicos, com coordenadas e atributos padronizados.</p></li>
+        <li><h3>QGIS</h3><p>Conferência e organização dos dados em SIRGAS 2000 / UTM 22S (EPSG:31982) e preparação dos mapas.</p></li>
+        <li><h3>Publicação</h3><p>Exportação em GeoJSON, versionamento no GitHub e publicação na web.</p></li>
+        <li><h3>Entrega</h3><p>Mapa interativo, relatório e dados abertos para o cliente e para o órgão ambiental.</p></li>
+      </ol>
     </div>
   </section>
 
-  <section id="pesquisa">
+  <section id="pesquisa" class="pesquisa">
     <div class="wrap">
-      <h2>Pesquisa</h2>
-      <p class="lead">Projeto desenvolvido no Mestrado Profissional em Tecnologia e Ambiente do Instituto Federal Catarinense (PPGTA/IFC – Campus Araquari).</p>
-      <div class="projeto">
-        <div>
-          <span class="tag">Projeto acadêmico · acesso livre</span>
-          <h3>Morcegos de Joinville: WebGIS de registros de ocorrência</h3>
-          <p>Mapa interativo que reúne registros de morcegos do SiBBr, de relatórios de monitoramento do licenciamento e de inventários locais, com a base de dados disponível para download.</p>
-          <p>O livro <em>Protocolo metodológico: criação de WebGIS para dados ambientais</em>, que ensina a fazer mapas como este com QGIS, qgis2web e GitHub Pages, está em preparação e será publicado com ISBN e acesso gratuito.</p>
-          <a class="btn" style="background:var(--escuro);color:#fff" href="morcegos/">Abrir o projeto</a>
+      <div>
+        <h2>Pesquisa: morcegos de Joinville</h2>
+        <p>Projeto do Mestrado Profissional em Tecnologia e Ambiente do Instituto Federal Catarinense (PPGTA/IFC, Campus Araquari). Reúne registros do SiBBr, de relatórios de monitoramento do licenciamento e de inventários locais num mapa de acesso livre, com a base de dados para download.</p>
+        <p>O livro <em>Protocolo metodológico: criação de WebGIS para dados ambientais</em>, que ensina a fazer mapas como este com QGIS, qgis2web e GitHub Pages, está em preparação e terá publicação gratuita, com ISBN.</p>
+        <a class="btn" href="morcegos/">Abrir o mapa do projeto</a>
+      </div>
+      <div>
+        <div class="dados">
+          <div><span class="num">412</span><span>registros</span></div>
+          <div><span class="num">18</span><span>espécies</span></div>
+          <div><span class="num">18</span><span>localidades</span></div>
         </div>
-        <div>
-          <div class="numeros">
-            <div><b>412</b><span>registros</span></div>
-            <div><b>18</b><span>espécies</span></div>
-            <div><b>18</b><span>localidades</span></div>
-          </div>
-          <p class="nota">Versão dos dados: 14/12/2026.</p>
-        </div>
+        <p class="nota">Base consolidada em 14/12/2026, sem registros duplicados entre fontes.</p>
       </div>
     </div>
   </section>
 
-  <section id="contato" class="alt contato">
+  <section id="contato" class="contato">
     <div class="wrap">
       <h2>Contato</h2>
-      <p class="lead" style="margin:0 auto 24px">Conte o que você precisa mapear ou levantar.</p>
-      <a class="btn" href="mailto:contato@geobivida.com">contato@geobivida.com</a>
+      <p class="intro">Conte o que você precisa levantar ou mapear.</p>
+      <a class="email" href="mailto:contato@geobivida.com">contato@geobivida.com</a>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>© 2026 GeoBivida · SIG & Biodiversidade</span>
-    <span>geobivida.com</span>
+    <span>© 2026 GeoBivida</span>
+    <span>SIG & Biodiversidade</span>
   </div>
 </footer>
 </body>
